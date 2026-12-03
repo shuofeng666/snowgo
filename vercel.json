@@ -12,6 +12,9 @@
     },
     "api/terrain.js": {
       "maxDuration": 25
+    },
+    "api/icecoast.js": {
+      "maxDuration": 15
     }
   },
   "headers": [
