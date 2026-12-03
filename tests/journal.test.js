@@ -23,3 +23,12 @@ test("expanded medals: streaks, states, buddy days",()=>{
   assert.equal(by("free").value,2);assert.equal(by("notes").value,1);assert.equal(by("buddy").value,1);
   assert.equal(by("states").value,3);assert.equal(by("indoor").value,1);assert.equal(by("months").value,2);
 });
+
+test("every Snow Pass resort has its own medal",()=>{
+  const {medals,GROUPS}=require("../journal");const {resorts}=require("../resorts");
+  const m=medals([{resort_id:"gore",day:"2026-11-27",ticket:"free"},{resort_id:"gore",day:"2027-01-16",ticket:"free"}],resorts),by=id=>m.find(x=>x.id===id);
+  assert.equal(m.filter(x=>x.resort).length,resorts.filter(r=>r.pass).length);
+  assert.equal(by("r-gore").value,2);assert.equal(by("r-gore").tier,2);assert.equal(by("double").value,1);
+  assert.equal(by("thanks").value,1);assert.equal(by("longweekend").value,1);
+  assert.ok(m.every(x=>GROUPS.some(([g])=>g===x.group)));assert.ok(m.length>=60);
+});
