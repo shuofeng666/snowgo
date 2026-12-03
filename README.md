@@ -58,3 +58,6 @@ Recent confirmed operation is shown with an outlined green marker, distinct from
 
 ## v0.4 interaction-first
 Map quick filters and date stepper, optional advanced filters and legend, route-confirmed radius filter, single-tap mountain preview then tabbed details (overview/weather/trails/tickets). Forecast and pass dates are tappable; ticket types change quotes in place. Sources/limitations remain accessible through collapsed notes. Check-in returns to passport. Data coverage and Supabase configuration remain unchanged; no full trail map or live night session guarantees.
+
+## Snow report coverage update
+Added official Killington and Okemo daily report adapters, date-limited verified Dec 2 snapshots for Whiteface, Okemo and Killington (visible for at most one subsequent day), and Sugarbush's announced Dec 3 opening plan. Snapshot data stays labeled with original report date; no claim of today's opening. Quick open filter includes both same-day and recent reports; exact status filter still available. OpenSnow requires commercial partner credentials; Icecoast offers a personal-project free tier, but is not connected. No API credentials obtained or purchased.
