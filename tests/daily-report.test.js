@@ -61,3 +61,42 @@ test("per-resort generate uses web search sources as evidence and isolates failu
     assert.equal(Object.keys(out.reports).length,3);
   }finally{console.error=errLog;process.env.OPENAI_API_KEY=old}
 });
+
+test("resort notes: snippets keep the operating sentence and clean() drops bad output",()=>{
+  const {snippets,clean}=require("../lib/resort-notes");
+  const html='<nav>Lift tickets</nav><p>Sign up for our newsletter and get deals today.</p><div>We’re tentatively planning to open on Friday, December 11th, weather and snowmaking conditions permitting.</div><p>Our lodge has great food.</p>';
+  const t=snippets(html);
+  assert.match(t,/planning to open on Friday, December 11th/);
+  assert.doesNotMatch(t,/newsletter|great food/);
+  const pages=[{id:"oak",url:"https://oakmountainski.com/x"},{id:"butternut",url:"https://skibutternut.com/x"}];
+  const out=clean({resorts:[
+    {id:"oak",message:"暂定 12 月 11 日开季，视天气和造雪而定",openingDate:"2026-12-11"},
+    {id:"butternut",message:"",openingDate:"2026-03-29"},
+    {id:"evil",message:"x",openingDate:null},
+    {id:"oak",message:"duplicate",openingDate:null}
+  ]},pages,"2026-12-03");
+  assert.deepEqual(Object.keys(out),["oak"]);
+  assert.equal(out.oak.openingDate,"2026-12-11");
+  assert.equal(out.oak.source,"https://oakmountainski.com/x");
+});
+
+test("generate adds notes from page text without web search",async()=>{
+  const {generate}=require("../lib/daily-report");
+  const old=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY="test";
+  let notesCalls=0;
+  const fake=async(url,opts)=>{
+    if(!opts?.body)return {ok:true,text:async()=>url.includes("oakmountainski")?"<p>We are tentatively planning to open on Friday, December 11th, weather permitting.</p>":"<p>hello</p>"};
+    const body=JSON.parse(opts.body);
+    if(!body.tools){notesCalls++;assert.match(body.input,/id=oak/);return {ok:true,json:async()=>({output_text:JSON.stringify({resorts:[{id:"oak",message:"暂定 12 月 11 日开季",openingDate:"2099-12-11"}]})})}}
+    const domain=body.tools[0].filters.allowed_domains[0];
+    const rec={status:"closed",trailsOpen:0,liftsOpen:0,openTrails:[],openLifts:[],reportedAt:null,reportDay:null,sourceUrl:null,note:"",message:"今天因下雨关闭",openingDate:null};
+    return {ok:true,json:async()=>({output:[{type:"web_search_call",action:{sources:[{url:"https://"+domain+"/c/"}]}},{type:"message",content:[{type:"output_text",text:JSON.stringify(rec)}]}]})};
+  };
+  try{
+    const out=await generate(new Date(),fake);
+    assert.equal(notesCalls,1);
+    assert.equal(out.notes.oak.message,"暂定 12 月 11 日开季");
+    assert.equal(out.notes.oak.openingDate,"2099-12-11");
+    assert.equal(out.reports.gore.message,"今天因下雨关闭");
+  }finally{process.env.OPENAI_API_KEY=old}
+});
