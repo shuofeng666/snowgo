@@ -6,9 +6,9 @@ function parse(r,html,now=Date.now()){
  const t=plain(html),get=re=>t.match(re)?.[1]??null,num=re=>{const v=get(re);return v===null?null:Number(v)};
  let trails=null,lifts=null,base=null,reportedAt=null,openTrails=[],openLifts=[];
  if(r.adapter==="orda"){
-  trails=num(/\bTrails Open\s*:?\s*(\d+)\b/i);lifts=num(/\bLifts Open\s*:?\s*(\d+)\b/i);
+  trails=num(/\bTrails Open\s*:?\s*(\d+)\b/i)??num(/\bTrails\s+(\d+)\s+of\s+\d+/i);lifts=num(/\bLifts Open\s*:?\s*(\d+)\b/i)??num(/\bLifts\s+(\d+)\s+of\s+\d+/i);
   base=get(/Base Depth\s*:\s*(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*(?:in\.?|"))/i);
-  reportedAt=get(/Reported Conditions for\s+([A-Za-z]+,\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}\s+at\s+\d{1,2}:\d{2}\s+[ap]m)/i);
+  reportedAt=get(/Reported Conditions for\s+([A-Za-z]+,\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}\s+at\s+\d{1,2}:\d{2}\s+[ap]m)/i)??get(/(\d{1,2}:\d{2}\s*[AP]M\s*,\s*[A-Za-z]+\s+\d{1,2},\s+\d{4})/i);
   // ORDA printable report has status icon alt text: "Trail name is open".
   const tags=[...html.matchAll(/<img\b[^>]*\balt\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/gi)].map(m=>decode(m[1]??m[2]));
   const cut=tags.findIndex(s=>/^Easier$/i.test(s)||/^More Difficult$/i.test(s));
@@ -31,7 +31,7 @@ function parse(r,html,now=Date.now()){
  let date=null;if(reportedAt){const m=reportedAt.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);date=m?Date.UTC(+m[3],+m[1]-1,+m[2]):Date.parse(reportedAt.replace(" at "," ").replace(" - "," ").replace(/\s*\/\s*/g,"/"))}
  // Dates have resort-local time but no offset; use conservative date freshness.
  const stale=!Number.isFinite(date)||now-date>36*3600000||date-now>24*3600000;
- return {trails,lifts,base,reportedAt,stale,openTrails,openLifts,source:r.reportUrl,note:stale?"雪报时间未确认或超过36小时":"官方报告（不是实时运行保证）"};
+ const reportDay=Number.isFinite(date)?new Date(date).toISOString().slice(0,10):null;return {trails,lifts,base,reportedAt,reportDay,stale,openTrails,openLifts,source:r.reportUrl,note:stale?"雪报时间未确认或超过36小时":"官方报告（不是实时运行保证）"};
 }
-async function collect(){const supported=resorts.filter(r=>["orda","oak","monarch","butternut","southington"].includes(r.adapter));const pairs=await Promise.all(supported.map(async r=>{try{const res=await fetch(r.reportUrl,{signal:AbortSignal.timeout(10000),headers:{"User-Agent":"SnowGo/0.1 (+https://github.com/shuofeng666/snowgo)"}});if(!res.ok)throw Error(res.status);const html=await res.text();return [r.id,parse(r,html)]}catch{return [r.id,{source:r.reportUrl,stale:true,note:"官方雪报读取失败，请查看官网"}]}}));return {fetchedAt:new Date().toISOString(),reports:Object.fromEntries(pairs)}}
+async function collect(){const supported=resorts.filter(r=>["orda","oak","monarch","butternut","southington"].includes(r.adapter));const pairs=await Promise.all(supported.map(async r=>{for(const url of [...new Set([r.reportUrl,r.url])]){try{const res=await fetch(url,{signal:AbortSignal.timeout(6500),headers:{"User-Agent":"Mozilla/5.0 (compatible; SnowGo/0.3; +https://github.com/shuofeng666/snowgo)"}});if(!res.ok)continue;const x=parse(r,await res.text());if(x.reportedAt)return [r.id,{...x,source:url}]}catch{}}return [r.id,{source:r.url,stale:true,note:"官方雪报读取失败，请查看官网"}]}));return {fetchedAt:new Date().toISOString(),reports:Object.fromEntries(pairs)}}
 module.exports=async(req,res)=>{res.setHeader("Cache-Control","public, s-maxage=900, stale-while-revalidate=300");res.status(200).json(await collect())};module.exports.collect=collect;module.exports.parse=parse;
