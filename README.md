@@ -32,3 +32,13 @@ Vercel: import repository as an Other/static project; no build step or API keys 
 
 ## Ticket comparisons (v0.2)
 `prices.js` stores published 2026–27 official reference rates checked 2026-12-03. Five resorts have numerical prices; unknown rates sort last. Adult, beginner, student and date selection. Pass date checks do not confirm remaining visits, reservations, fees or opening. Dynamic pricing and unverified holiday schedules require direct verification. No live price scraping yet.
+
+## Snow season journal and friends (v0.3)
+Guest journal works locally, separate from signed-in journal. Check-ins count unique resort/date, +10 points, distinct mountain stamps and track self-reported free redemptions (2 per 2026–27 partner). No automatic deduction or official provider synchronization. Delete erroneous visits. Pass date rules are an initial check only.
+
+### Cloud setup (required for account / friends / photos / live location)
+1. Create a separate Supabase project; run `supabase/schema.sql` in SQL Editor. Do not reuse FishGo tables or service-role credentials.
+2. Add `SNOWGO_SUPABASE_URL` and `SNOWGO_SUPABASE_PUBLISHABLE_KEY` (public browser key only; never service role) to Vercel project environment variables and redeploy. Configure Supabase Auth Site URL / allowed redirects to the actual SnowGo HTTPS production URL; enable email magic links and configure email delivery as needed.
+3. Test two separate accounts: invite/accept, photo share/revoke, private journal, same-resort sharing and stop, different-resort rejection, expired locations, removal of friends. No cloud deployment or two-account integration test has been performed yet.
+
+Location uses opt-in foreground browser GPS, approximately 5km from resort center and <=200m accuracy, uploads at most every 15s, fetches same-resort mutual sharing friends every 15s, max 2h. Server checks both users' fresh locations (2min) and accepted friendship. No public map or location history; one latest position per user, expired rows are hidden and removed on later share writes (configure scheduled deletion for guaranteed cleanup). Best effort stop on background/close; if network fails server hides old position after two minutes. This is an approximate radius, not a verified ski boundary or emergency service. Photos compressed to JPEG without original metadata, shared with accepted friends only, delete available; friends could save copies. Initial photo storage is limited compressed DB data (20 latest per feed), suitable for small-scale testing only. Account guest data does not silently merge. Before production use, run RLS tests against a real database and verify email deliverability, GPS permissions and actual resort boundaries. Never expose admin keys.
