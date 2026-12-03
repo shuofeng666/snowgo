@@ -172,5 +172,5 @@ SnowI18n.add({
  "这家雪场的摄像头只能在官网看":"This resort’s cams can only be watched on its website",
  "画面来自雪场官方摄像头，可能有延迟或暂时离线":"From the resort’s official camera; it may lag or be offline"
 });
-SnowI18n.add({"已获得":"Earned","快拿到了":"Almost there","从这几枚开始":"Start with these","再看 # 家":"Show # more","展开全部 # 家":"Show all #","收起":"Show less","# 个镜头":"# cams","去官网看":"On website"});
+SnowI18n.add({"已获得":"Earned","快拿到了":"Almost there","从这几枚开始":"Start with these","再看 # 家":"Show # more","换个头像":"Change avatar","主屏幕登录用":"For home-screen login","有朋友的邀请码？":"Have a friend’s code?","写一句备注":"Add a note","管理":"Edit","完成":"Done","打卡时加张照片，就会出现在这里":"Add a photo when you check in and it shows up here","备注":"Note","展开全部 # 家":"Show all #","收起":"Show less","# 个镜头":"# cams","去官网看":"On website"});
 SnowI18n.start();

@@ -241,3 +241,14 @@ p .bi,.meta .bi{display:inline}p .bi .bi-en,.meta .bi .bi-en{display:block}
 #mapAdvanced{position:relative}.map-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:var(--blue);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px}
 #mapExtra .quick-map{margin-top:6px}.icon-only{display:inline-flex;align-items:center;justify-content:center;padding:0 10px}.icon-only svg{width:18px;height:18px}.list-more{grid-column:1/-1}
 .searchwrap[hidden],#mapExtra[hidden]{display:none}
+
+/* One fold style everywhere: a row with a › that turns when open. */
+details.fold-card>summary,details.mini-fold>summary,details.post-box>summary,details.live-box>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
+details.fold-card>summary::-webkit-details-marker,details.mini-fold>summary::-webkit-details-marker,details.post-box>summary::-webkit-details-marker,details.live-box>summary::-webkit-details-marker{display:none}
+details.fold-card>summary::after,details.mini-fold>summary::after,details.post-box>summary::after,details.live-box>summary::after{content:"›";margin-left:auto;font-size:20px;line-height:1;color:var(--blue);transition:transform .2s}
+details[open].fold-card>summary::after,details[open].mini-fold>summary::after,details[open].post-box>summary::after,details[open].live-box>summary::after{transform:rotate(90deg)}
+details.fold-card>summary span{font-weight:700;font-size:16px}details.fold-card>summary small{color:var(--muted,#888);font-size:12px}details.fold-card[open]>summary{margin-bottom:10px}
+details.mini-fold{margin:8px 0}details.mini-fold>summary{color:var(--blue);font-size:13px;padding:4px 0}details.mini-fold[open]>summary{margin-bottom:6px}
+#visitHistory [data-remove-visit]{display:none}#visitHistory.editing [data-remove-visit]{display:inline-block}
+.empty-line{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--line);background:transparent;border-radius:12px;padding:12px;color:var(--muted,#888);font-size:13px;text-align:left}
+.photo-grid>.empty-line{grid-column:1/-1}
