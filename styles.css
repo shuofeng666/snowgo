@@ -11,3 +11,20 @@ dialog.sheet{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height
 @media(min-width:600px){dialog.sheet{inset:0;margin:auto;border-radius:24px;max-height:88%}.resort-info>b{font-size:16px}}@media(max-width:350px){.view.scroll{padding-left:12px;padding-right:12px}.resort-seal{width:36px;height:36px}.resort-ticket{max-width:72px}.resort-main{gap:6px}.rowfacts{gap:4px}}
 
 .resort-main:focus-visible,.stamp-tile:focus-visible,.tab:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}.resort-main:active,.stamp-tile:active{opacity:.75}.sheet-body .socialcard{margin:0}.sheet-body #visitForm{margin-top:0}.passport-stamp .stamp-count{font-weight:normal}
+
+/* Interaction: a single native scroll region per page, map independent of page scrolling. */
+html,body{width:100%;height:100%;overscroll-behavior:none}
+main{height:auto;min-height:0;overflow:hidden}
+.view.scroll{position:absolute;top:0;bottom:0;left:0;right:0;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;scroll-padding-bottom:100px}
+#home .controls{position:relative;top:auto}
+.map-view{overflow:hidden;touch-action:none}
+.map-view #map{min-height:0;touch-action:none}
+.map-reset{position:absolute;z-index:500;top:48px;left:14px;font-size:12px}
+.tabbar{touch-action:manipulation}
+dialog.sheet{max-height:90vh;max-height:90dvh;height:auto;overflow:hidden}
+dialog#detail.sheet{height: min(82vh,740px);height:min(82dvh,740px);max-height:90dvh}
+dialog#visitSheet.sheet{max-height:88vh;max-height:88dvh}
+.sheet-head{flex:0 0 auto}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y}
+.detail-title h2{font-size:23px;line-height:1.2}.detail-actions{display:flex;gap:8px;margin:10px 0}.detail-actions a{text-decoration:none;font-size:12px}.detail-section{margin-top:17px;padding-top:12px;border-top:1px dashed var(--line)}.detail-section h3{margin:0 0 9px}.detail-section h4{font-size:13px;margin:12px 0 5px}.detail-section .metrics{margin:5px 0}.detail-section table{table-layout:fixed}.detail-section table th,.detail-section table td{overflow-wrap:anywhere;font-size:11px}.detail-section .metric b{font-size:19px}.sheet-body #detailCheckin{margin-top:20px}.startup{position:fixed;inset:0;z-index:5000;background:var(--paper) var(--grain);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}.start-card{width:min(100%,330px);text-align:center}.start-card img{display:block;margin:0 auto 16px}.start-card h1{font:900 44px Nunito,Georgia,serif;color:var(--blue);letter-spacing:-1px}.start-tag{font:13px var(--type);color:var(--muted);margin:6px 0 30px}.start-card #bootMessage{font-size:14px;color:var(--muted);margin:12px 0}.start-card form{display:grid;gap:9px;text-align:left;margin:18px 0}.start-card label{font-size:12px;color:var(--muted)}.start-card input{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;font-size:16px}.start-card #bootGuest{margin:12px auto;display:block;padding:8px}.start-card small{display:block;font-size:12px;color:var(--muted)}
+@media(min-width:600px){dialog#detail.sheet{height:min(82dvh,740px)}}

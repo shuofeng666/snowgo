@@ -47,3 +47,6 @@ Ticket cards show the local or signed-in journal balance after successful load; 
 
 ## Interface v0.3.2
 Refined against Go Fish's actual index.html/styles.css: fixed centered hand-lettered bilingual topbar, level chip and XP line, full-screen map with floating locate, four-tab pill bar with raised central camera/check-in action, sticky segmented filters, compact stamped resort list, real stamp collection for pass partners, bottom sheets for details and check-in. Retains SnowGo data modules and guest/cloud workflows. No real trail-map geometry added in this UI revision. Browser and device verification still required.
+
+## Interaction v0.3.3
+Launch logo and restore existing Supabase session; otherwise show email login or explicit persistent device guest choice. Guest mode works when cloud is unconfigured; returning guests go directly to map. Map is the first screen, all resort markers remain available and refreshes do not reset its camera. Single native scrolling container per page; asynchronous list refresh defers during touches/scrolling. Detail sheet has an explicit viewport-relative height, independent scrolling, visible fallback content, and automatic data updates. Login and iOS device testing remain necessary.
