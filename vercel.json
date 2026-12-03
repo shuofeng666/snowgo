@@ -15,6 +15,9 @@
     },
     "api/icecoast.js": {
       "maxDuration": 15
+    },
+    "api/daily-report.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
@@ -35,6 +38,12 @@
           "value": "no-cache"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-report",
+      "schedule": "45 12 * * *"
     }
   ]
 }
