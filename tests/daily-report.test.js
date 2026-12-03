@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {resorts}=require("../resorts");
-const {normalize}=require("../api/daily-report");
+const {normalize}=require("../lib/daily-report");
 
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const dayBefore=()=>{const d=new Date(today()+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
@@ -37,7 +37,7 @@ test("a dated but stale report cannot appear as current open status",()=>{
 });
 
 test("per-resort generate uses web search sources as evidence and isolates failures",async()=>{
-  const {generate}=require("../api/daily-report");
+  const {generate}=require("../lib/daily-report");
   const old=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY="test";
   const day=today();
   const fake=async(url,opts)=>{
