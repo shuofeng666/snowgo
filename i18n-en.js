@@ -166,4 +166,10 @@ window.SnowI18n&&SnowI18n.add({
  [/^(.+?) · (\d{1,2}\/\d{1,2}) (周.)$/,(m,tr)=>{const w=tr(m[3]);return w&&m[1]+" · "+m[2]+" "+w}],
  [/^(\d+)秒前 · ±(\d+)m$/,m=>m[1]+"s ago · ±"+m[2]+"m"]
 ]);
+SnowI18n.add({
+ "实时画面":"Live cams","官网看":"Official site","雪场直播":"Live stream","山顶":"Summit","山脚":"Base","中段":"Mid-mountain","北坡":"North side","雪尺":"Snow stake","山脚全景":"Base panorama","下雪":"Snowfall","雪屋":"Lodge","画面 #":"Cam #",
+ "点一下才开始播放，画面直接来自雪场官方摄像头":"Tap to play. Video comes straight from the resort’s own cameras",
+ "这家雪场的摄像头只能在官网看":"This resort’s cams can only be watched on its website",
+ "画面来自雪场官方摄像头，可能有延迟或暂时离线":"From the resort’s official camera; it may lag or be offline"
+});
 SnowI18n.start();

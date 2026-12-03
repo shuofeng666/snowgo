@@ -32,3 +32,14 @@ test("every Snow Pass resort has its own medal",()=>{
   assert.equal(by("thanks").value,1);assert.equal(by("longweekend").value,1);
   assert.ok(m.every(x=>GROUPS.some(([g])=>g===x.group)));assert.ok(m.length>=60);
 });
+
+test("webcams only use official embeddable players", () => {
+  const cams = require("../cams.js");
+  const ids = new Set(require("node:fs").readFileSync(require("node:path").join(__dirname, "../resorts.js"), "utf8").match(/^\["[a-z0-9-]+"/gm).map(x => x.slice(2, -1)));
+  for (const [id, c] of Object.entries(cams.CAMS)) {
+    assert.ok(ids.has(id), id + " is a resort");
+    for (const [label, url] of c.cams) assert.ok(cams.ok.test(url), id + " " + label + " uses an allowed player");
+  }
+  assert.equal(cams.forResort("hunter").cams.length, 4);
+  assert.equal(cams.forResort("blue-hills"), null);
+});
