@@ -29,3 +29,6 @@ Vercel: import repository as an Other/static project; no build step or API keys 
 
 ## Maintenance
 `resorts.js`: roster, approximate coordinates, official URLs and adapter selection. `api/reports.js`: source-specific parsers, 36-hour conservative freshness heuristic. `app.js`: UI, weather and routing. `styles.css`: interface. Unit tests use representative synthetic HTML, not live pages. Confirm actual resort page markup and coordinates before relying on results. Forecast availability and CORS depend on upstream services. No live deployment or automated data coverage beyond the listed adapters is implied.
+
+## Ticket comparisons (v0.2)
+`prices.js` stores published 2026–27 official reference rates checked 2026-12-03. Five resorts have numerical prices; unknown rates sort last. Adult, beginner, student and date selection. Pass date checks do not confirm remaining visits, reservations, fees or opening. Dynamic pricing and unverified holiday schedules require direct verification. No live price scraping yet.
