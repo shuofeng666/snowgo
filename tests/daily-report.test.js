@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {resorts}=require("../resorts");
-const {normalize}=require("../api/daily-report");
+const {normalize}=require("../lib/daily-report");
 
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const dayBefore=()=>{const d=new Date(today()+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
@@ -34,4 +34,31 @@ test("a dated but stale report cannot appear as current open status",()=>{
   assert.equal(out.gore.status,"open");
   assert.equal(out.gore.stale,true);
   assert.equal(out.gore.reportDay,dayBefore());
+});
+
+test("per-resort generate uses web search sources as evidence and isolates failures",async()=>{
+  const {generate}=require("../lib/daily-report");
+  const old=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY="test";
+  const day=today();
+  const fake=async(url,opts)=>{
+    const body=JSON.parse(opts.body);
+    const domain=body.tools[0].filters.allowed_domains[0];
+    if(domain==="whiteface.com") return {ok:false,status:500,text:async()=>"boom"};
+    const isGore=domain==="goremountain.com";
+    const rec={status:isGore?"open":"unknown",trailsOpen:isGore?12:null,liftsOpen:isGore?3:null,openTrails:[],openLifts:[],reportedAt:null,reportDay:isGore?day:null,sourceUrl:isGore?"https://goremountain.com/the-mountain/conditions/":null,note:""};
+    return {ok:true,json:async()=>({output:[
+      {type:"web_search_call",action:{type:"search",sources:[{type:"url",url:"https://"+domain+"/the-mountain/conditions/"}]}},
+      {type:"message",content:[{type:"output_text",text:JSON.stringify(rec),annotations:[]}]}
+    ]})};
+  };
+  const errLog=console.error;console.error=()=>{};
+  try{
+    const out=await generate(new Date(),fake);
+    assert.equal(out.reports.gore.status,"open");
+    assert.equal(out.reports.gore.stale,false);
+    assert.equal(out.reports.gore.trails,12);
+    assert.equal(out.reports.whiteface.status,"unknown");
+    assert.deepEqual(out.failed,["whiteface"]);
+    assert.equal(Object.keys(out.reports).length,14);
+  }finally{console.error=errLog;process.env.OPENAI_API_KEY=old}
 });
