@@ -13,3 +13,13 @@ test("medals and level are computed from visits",()=>{
   assert.equal(levelFor(0).level,1);assert.equal(levelFor(1000).level,2);
   assert.ok(p.xp>=300+1500+50);
 });
+
+test("expanded medals: streaks, states, buddy days",()=>{
+  const {medals}=require("../journal");const {resorts}=require("../resorts");
+  const v=[{resort_id:"gore",day:"2026-12-24",ticket:"free",note:"粉雪"},{resort_id:"gore",day:"2026-12-25",ticket:"free"},{resort_id:"butternut",day:"2026-12-26"},{resort_id:"big-snow",day:"2027-01-09"}];
+  const m=medals(v,resorts,new Set(),undefined,{friendDays:new Set(["2026-12-25"])}),by=id=>m.find(x=>x.id===id);
+  assert.ok(m.length>=24);
+  assert.equal(by("streak").value,3);assert.equal(by("holiday").value,3);assert.equal(by("regular").value,2);
+  assert.equal(by("free").value,2);assert.equal(by("notes").value,1);assert.equal(by("buddy").value,1);
+  assert.equal(by("states").value,3);assert.equal(by("indoor").value,1);assert.equal(by("months").value,2);
+});
