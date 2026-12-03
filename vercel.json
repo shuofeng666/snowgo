@@ -9,6 +9,9 @@
     },
     "api/cloud-config.js": {
       "maxDuration": 10
+    },
+    "api/terrain.js": {
+      "maxDuration": 25
     }
   },
   "headers": [
