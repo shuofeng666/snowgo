@@ -3,13 +3,13 @@
 Personal snowboard trip planner inspired by [Go Fish](https://github.com/shuofeng666/-), using independent data modules and a mobile-first field-guide interface.
 
 ## Run
-Node 20+ (no npm dependencies):
+Node 22 (no npm dependencies):
 ```sh
 npm start
 # open http://localhost:3000
 npm test
 ```
-Vercel: import repository as an Other/static project; no build step or API keys required. The /api/reports serverless function handles public official reports. GitHub Pages alone cannot execute the official-report API.
+Vercel: explicit Other/static framework and npm run build producing dist (vercel.json). Root API functions remain separate; no keys required for weather/journal guest mode. Local-only Node server lives in scripts/local-server.cjs. Browser entry is snowgo.js, not app.js, to avoid automatic Node entrypoint detection. The /api/reports serverless function handles public official reports. GitHub Pages alone cannot execute the official-report API.
 
 ## Features
 - All 14 2026–27 Snow Pass partners, separate nearby candidate catalog (44 resorts total), favorites, map, 2/2.5/3-hour road-time filters, optional browser location (Albany default).
@@ -28,7 +28,7 @@ Vercel: import repository as an Other/static project; no build step or API keys 
 - Map: Leaflet + OpenStreetMap public tiles. Observe provider usage policies.
 
 ## Maintenance
-`resorts.js`: roster, approximate coordinates, official URLs and adapter selection. `api/reports.js`: source-specific parsers, 36-hour conservative freshness heuristic. `app.js`: UI, weather and routing. `styles.css`: interface. Unit tests use representative synthetic HTML, not live pages. Confirm actual resort page markup and coordinates before relying on results. Forecast availability and CORS depend on upstream services. No live deployment or automated data coverage beyond the listed adapters is implied.
+`resorts.js`: roster, approximate coordinates, official URLs and adapter selection. `api/reports.js`: source-specific parsers, 36-hour conservative freshness heuristic. `snowgo.js`: UI, weather and routing. `styles.css`: interface. Unit tests use representative synthetic HTML, not live pages. Confirm actual resort page markup and coordinates before relying on results. Forecast availability and CORS depend on upstream services. No live deployment or automated data coverage beyond the listed adapters is implied.
 
 ## Ticket comparisons (v0.2)
 `prices.js` stores published 2026–27 official reference rates checked 2026-12-03. Five resorts have numerical prices; unknown rates sort last. Adult, beginner, student and date selection. Pass date checks do not confirm remaining visits, reservations, fees or opening. Dynamic pricing and unverified holiday schedules require direct verification. No live price scraping yet.

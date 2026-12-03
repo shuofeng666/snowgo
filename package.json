@@ -1,12 +1,13 @@
 {
   "name": "snowgo",
-  "version": "0.1.0",
+  "version": "0.3.1",
   "private": true,
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test"
+    "start": "node scripts/local-server.cjs",
+    "test": "node --test",
+    "build": "node scripts/build.cjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   }
 }
