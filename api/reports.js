@@ -38,7 +38,7 @@ function parse(r,html,now=Date.now()){
   if(section){reportedAt=section[1];const body=section[2],word={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};const count=s=>s==null?null:/^\d+$/.test(s)?Number(s):word[s.toLowerCase()]??null;
    lifts=count(body.match(/(?:will be riding|are operating|will operate)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+lifts?/i)?.[1]);
    trails=count(body.match(/(?:currently have|have)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+trails?\s+open/i)?.[1]);
-   const names=body.match(/trails?\s+open:\s*([^.!?]+)/i)?.[1];if(names&&trails>0){const list=names.split(/,\s*|\s+and\s+/i).map(s=>s.trim()).filter(Boolean);if(list.length===trails)openTrails=list}
+   const names=body.match(/trails?\s+open:\s*([^.!?]+)/i)?.[1];if(names&&trails>0){const list=names.split(/,\s*(?:and\s+)?|\s+and\s+/i).map(s=>s.trim()).filter(Boolean);if(list.length===trails)openTrails=list}
   }
  }else if(r.adapter==="killington"){
   // Parse the main Mountain Status block, not the cached navigation summary.
