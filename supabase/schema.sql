@@ -52,6 +52,9 @@ on conflict(id) do update set lat=excluded.lat,lon=excluded.lon,pass=excluded.pa
 create table if not exists public.sg_profiles(
  user_id uuid primary key references auth.users on delete cascade, name text not null default 'Snowboarder' check(char_length(name) between 1 and 40),
  code text unique not null default upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)));
+-- Avatar is "emoji|#rrggbb"; share_visits lets accepted friends see which resorts/days you skied (no notes, tickets or photos).
+alter table public.sg_profiles add column if not exists avatar text check(avatar is null or char_length(avatar)<=24);
+alter table public.sg_profiles add column if not exists share_visits boolean not null default true;
 create table if not exists public.sg_friends(
  sender uuid not null references public.sg_profiles on delete cascade, receiver uuid not null references public.sg_profiles on delete cascade, accepted boolean not null default false, created_at timestamptz not null default now(),
  primary key(sender,receiver), check(sender<>receiver));
@@ -96,14 +99,16 @@ declare me public.sg_profiles%rowtype; begin
  insert into public.sg_profiles(user_id,name) values(auth.uid(),coalesce(nullif(btrim(display_name),''),'Snowboarder')) on conflict(user_id) do nothing;
  if nullif(btrim(display_name),'') is not null then update public.sg_profiles set name=btrim(display_name) where user_id=auth.uid(); end if;
  select * into me from public.sg_profiles where user_id=auth.uid();
- return jsonb_build_object('user_id',me.user_id,'name',me.name,'code',me.code);
+ return jsonb_build_object('user_id',me.user_id,'name',me.name,'code',me.code,'avatar',me.avatar,'share_visits',me.share_visits);
 end $$;
 create or replace function public.sg_request(invite text) returns void language plpgsql security definer set search_path='' as $$
 declare other uuid; begin
  if auth.uid() is null then raise exception 'Sign in first'; end if;
  select user_id into other from public.sg_profiles where code=upper(btrim(invite));
  if other is null or other=auth.uid() then raise exception 'Invalid invite code'; end if;
- insert into public.sg_friends(sender,receiver) values(auth.uid(),other) on conflict do nothing;
+ -- Like Go Fish: a shared invite code is the owner's consent, so the friendship is accepted at once.
+ insert into public.sg_friends(sender,receiver,accepted) values(auth.uid(),other,true) on conflict do nothing;
+ update public.sg_friends set accepted=true where (sender=auth.uid() and receiver=other) or (sender=other and receiver=auth.uid());
 end $$;
 create or replace function public.sg_friend_action(other uuid,decision text) returns void language plpgsql security definer set search_path='' as $$
 begin
@@ -112,9 +117,23 @@ begin
  elsif decision='remove' then delete from public.sg_friends where (sender=auth.uid() and receiver=other) or (sender=other and receiver=auth.uid());
  else raise exception 'Invalid action'; end if;
 end $$;
-create or replace function public.sg_friends_list() returns table(user_id uuid,name text,accepted boolean,incoming boolean) language sql stable security definer set search_path='' as $$
- select p.user_id,p.name,f.accepted,f.receiver=auth.uid() from public.sg_friends f join public.sg_profiles p on p.user_id=case when f.sender=auth.uid() then f.receiver else f.sender end where auth.uid() in(f.sender,f.receiver);
+drop function if exists public.sg_friends_list();
+create function public.sg_friends_list() returns table(user_id uuid,name text,accepted boolean,incoming boolean,avatar text,since timestamptz) language sql stable security definer set search_path='' as $$
+ select p.user_id,p.name,f.accepted,f.receiver=auth.uid(),p.avatar,f.created_at from public.sg_friends f join public.sg_profiles p on p.user_id=case when f.sender=auth.uid() then f.receiver else f.sender end where auth.uid() in(f.sender,f.receiver);
 $$;
+-- Accepted friends' check-ins (resort + day only), for friends who keep sharing on.
+create or replace function public.sg_friends_visits() returns table(user_id uuid,resort_id text,day date) language sql stable security definer set search_path='' as $$
+ select v.user_id,v.resort_id,v.day from public.sg_visits v join public.sg_profiles p on p.user_id=v.user_id
+ where p.share_visits and exists(select 1 from public.sg_friends f where f.accepted and ((f.sender=auth.uid() and f.receiver=v.user_id) or (f.receiver=auth.uid() and f.sender=v.user_id)));
+$$;
+create or replace function public.sg_set_profile(new_avatar text default null,new_share boolean default null) returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null then raise exception 'Sign in first'; end if;
+ if new_avatar is not null and new_avatar !~ '^[^|]{1,8}[|]#[0-9a-fA-F]{6}$' then raise exception 'Invalid avatar'; end if;
+ perform public.sg_me(null);
+ update public.sg_profiles set avatar=coalesce(new_avatar,avatar),share_visits=coalesce(new_share,share_visits) where user_id=auth.uid();
+ return public.sg_me(null);
+end $$;
 -- Server-side proximity and accuracy check, using approximate catalog center (5 km).
 -- No location history: one current row per user. Old rows are invisible, with cleanup on writes.
 create or replace function public.sg_share(resort text, latitude double precision, longitude double precision, accuracy_m double precision, starting boolean) returns void language plpgsql security definer set search_path='' as $$
@@ -147,6 +166,6 @@ declare n int; begin
 end $$;
 drop trigger if exists sg_visit_guard on public.sg_visits;
 create trigger sg_visit_guard before insert on public.sg_visits for each row execute function public.sg_visit_guard();
-revoke all on function public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends(),public.sg_visit_guard() from public,anon,authenticated;
-grant execute on function public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends() to authenticated;
+revoke all on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends(),public.sg_visit_guard() from public,anon,authenticated;
+grant execute on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends() to authenticated;
 commit;
