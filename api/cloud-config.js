@@ -1,2 +1,3 @@
-// Only public browser credentials; never return a service-role or secret key.
-module.exports=(req,res)=>{res.setHeader("Cache-Control","no-store");res.status(200).json({url:process.env.SNOWGO_SUPABASE_URL||"",key:process.env.SNOWGO_SUPABASE_PUBLISHABLE_KEY||""})};
+// Only public browser credentials. Fail closed if someone accidentally configures a secret/service-role key.
+function publicConfig(env=process.env){const url=env.SNOWGO_SUPABASE_URL||"",key=env.SNOWGO_SUPABASE_PUBLISHABLE_KEY||"";let allowed=key.startsWith("sb_publishable_");if(!allowed&&key.split(".").length===3){try{allowed=JSON.parse(Buffer.from(key.split(".")[1],"base64url").toString()).role==="anon"}catch{}}return allowed&&/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(url)?{url,key}:{url:"",key:""}}
+module.exports=(req,res)=>{res.setHeader("Cache-Control","no-store");res.status(200).json(publicConfig())};module.exports.publicConfig=publicConfig;
