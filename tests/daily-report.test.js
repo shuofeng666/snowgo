@@ -87,7 +87,7 @@ test("generate adds notes from page text without web search",async()=>{
   const fake=async(url,opts)=>{
     if(!opts?.body)return {ok:true,text:async()=>url.includes("oakmountainski")?"<p>We are tentatively planning to open on Friday, December 11th, weather permitting.</p>":"<p>hello</p>"};
     const body=JSON.parse(opts.body);
-    if(!body.tools){notesCalls++;assert.match(body.input,/id=oak/);return {ok:true,json:async()=>({output_text:JSON.stringify({resorts:[{id:"oak",message:"暂定 12 月 11 日开季",openingDate:"2099-12-11"}]})})}}
+    if(!body.tools){notesCalls++;assert.match(body.input,/id=oak/);return {ok:true,json:async()=>({output_text:JSON.stringify({resorts:[{id:"oak",message:"暂定 12 月 11 日开季",messageEn:"Tentatively opening Dec 11",openingDate:"2099-12-11"}]})})}}
     const domain=body.tools[0].filters.allowed_domains[0];
     const rec={status:"closed",trailsOpen:0,liftsOpen:0,openTrails:[],openLifts:[],reportedAt:null,reportDay:null,sourceUrl:null,note:"",message:"今天因下雨关闭",openingDate:null};
     return {ok:true,json:async()=>({output:[{type:"web_search_call",action:{sources:[{url:"https://"+domain+"/c/"}]}},{type:"message",content:[{type:"output_text",text:JSON.stringify(rec)}]}]})};
@@ -99,4 +99,23 @@ test("generate adds notes from page text without web search",async()=>{
     assert.equal(out.notes.oak.openingDate,"2099-12-11");
     assert.equal(out.reports.gore.message,"今天因下雨关闭");
   }finally{process.env.OPENAI_API_KEY=old}
+});
+
+test("i18n phrasebook translates templates, splits and patterns",()=>{
+  const fs=require("node:fs"),vm=require("node:vm");
+  const store={};const ctx={window:{},navigator:{language:"en-US"},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},location:{reload(){}},document:{title:"",documentElement:{dataset:{}},body:null}};
+  ctx.window=ctx;vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(__dirname+"/../i18n.js","utf8"),ctx);
+  ctx.SnowI18n.start=()=>{};
+  vm.runInContext(fs.readFileSync(__dirname+"/../i18n-en.js","utf8"),ctx);
+  const tr=ctx.SnowI18n.tr;
+  assert.equal(ctx.SnowI18n.lang,"en");
+  assert.equal(tr("本季 4 天 · 4 座雪场 · 同滑 2 天"),"4 days this season · 4 resorts · 2 days together");
+  assert.equal(tr("12 月 3 日 · 周四（今天）"),"Dec 3 · Thu (Today)");
+  assert.equal(tr("MA · 12/3 周四"),"MA · 12/3 Thu");
+  assert.equal(tr("收藏 Gore Mountain"),"Save Gore Mountain");
+  assert.equal(tr("＋ 打卡"),"＋ Log");
+  assert.equal(tr("再得 1,800 经验升级 · Lv.5 变「初级滑手」"),"1,800 XP to next level · Lv.5 becomes “Beginner rider”");
+  assert.match(tr("🎫 Gore：去 Gore Mountain 滑雪的天数。铜 1 · 银 2 · 金 4 · 白金 8，现在 1。"),/Days at Gore Mountain/);
+  assert.equal(tr("这句话没有翻译"),null);
 });
