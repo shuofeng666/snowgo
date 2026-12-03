@@ -38,11 +38,13 @@ $("calNext").onclick=()=>{const [y,m]=calMonth.split("-").map(Number),d=new Date
 $("calGrid").onclick=e=>{const b=e.target.closest(".cal-cell.has");if(!b)return;calPick=calPick===b.dataset.calDay?null:b.dataset.calDay;drawCalendar()};
 $("calDay").onclick=e=>{const b=e.target.closest("[data-pass-resort]");if(b&&typeof showDetail==="function")showDetail(b.dataset.passResort)};
 // Medal wall: bronze → silver → gold → platinum.
+function medalIcon(x){const r=x.resort&&get(x.resort);return r?'<span class="medal-stamp">'+SnowStamp.svg(r,{state:x.tier?"inked":"locked",rough:false})+'</span>':'<span>'+x.icon+'</span>'}
 function drawMedals(prog){
- $("medalGrid").innerHTML=prog.medals.map(x=>'<button class="medal t'+x.tier+'" data-medal="'+x.id+'"><span class="medal-disc"><span>'+x.icon+'</span></span><b>'+esc(x.name)+'</b><small>'+(x.tier?x.tierName+" · ":"")+(x.next?x.value+" / "+x.next:"已满级")+'</small></button>').join("");
+ $("medalCount").textContent=prog.medals.filter(x=>x.tier).length+" / "+prog.medals.length;
+ $("medalGrid").innerHTML=SnowJournal.GROUPS.map(([g,label])=>{const list=prog.medals.filter(x=>x.group===g);return '<h4 class="medal-group">'+label+' <small>'+list.filter(x=>x.tier).length+' / '+list.length+'</small></h4>'+list.map(x=>'<button class="medal t'+x.tier+'" data-medal="'+x.id+'"><span class="medal-disc">'+medalIcon(x)+'</span><b>'+esc(x.name)+'</b><small>'+(x.tier?x.tierName+" · ":"")+(x.next?x.value+" / "+x.next:"已满级")+'</small></button>').join("")}).join("");
 }
-$("medalGrid").onclick=e=>{const b=e.target.closest("[data-medal]");if(!b)return;const x=SnowJournal.progress(visits,resorts,new Set(Object.keys(photoMap()))).medals.find(m=>m.id===b.dataset.medal);$("medalInfo").textContent=x.icon+" "+x.name+"："+x.desc+"。铜 "+x.steps[0]+" · 银 "+x.steps[1]+" · 金 "+x.steps[2]+" · 白金 "+x.steps[3]+"，现在 "+x.value+"。"};
-function drawJournal(){const j=SnowJournal.summarize(visits);const photoKeys=new Set(Object.keys(photoMap())),prog=SnowJournal.progress(visits,resorts,photoKeys);$("journalStats").innerHTML='<div><b>'+j.days+'</b><small>滑雪日</small></div><div><b>'+j.mountains+'</b><small>解锁雪场</small></div><div><b>Lv.'+prog.level+'</b><small>'+(prog.toNext?"还差 "+prog.toNext.toLocaleString()+" 经验":"满级")+'</small></div>';drawCalendar();drawMedals(prog);
+$("medalGrid").onclick=e=>{const b=e.target.closest("[data-medal]");if(!b)return;const x=myProgress().medals.find(m=>m.id===b.dataset.medal);$("medalInfo").textContent=x.icon+" "+x.name+"："+x.desc+"。铜 "+x.steps[0]+" · 银 "+x.steps[1]+" · 金 "+x.steps[2]+" · 白金 "+x.steps[3]+"，现在 "+x.value+"。"};
+function drawJournal(){const j=SnowJournal.summarize(visits);const prog=myProgress();$("journalStats").innerHTML='<div><b>'+j.days+'</b><small>滑雪日</small></div><div><b>'+j.mountains+'</b><small>解锁雪场</small></div><div><b>Lv.'+prog.level+'</b><small>'+(prog.toNext?"还差 "+prog.toNext.toLocaleString()+" 经验":"满级")+'</small></div>';drawCalendar();drawMedals(prog);
  const partners=resorts.filter(r=>r.pass),remaining=partners.reduce((s,r)=>s+j.remaining(r.id),0);$("passProgress").innerHTML='<b>'+(visitsReady?remaining+' / 28':'— / 28')+'</b><div><small>剩余免费次数</small><div class="progress-track"><i style="width:'+remaining/28*100+'%"></i></div></div>';
  $("levelChip").textContent=prog.level;$("headerXP").style.width=Math.round(prog.progress*100)+"%";
  $("passLedger").innerHTML=partners.map(r=>{const n=visitsReady?j.remaining(r.id):null,visited=visits.some(v=>v.resort_id===r.id&&SnowJournal.seasonOf(v.day)===SnowJournal.SEASON);return '<button class="stamp-tile '+(visited?"inked":"locked")+'" data-pass-resort="'+r.id+'"><span class="passport-stamp">'+stampFor(r)+'<span class="stamp-count">'+(n==null?'—':n)+'/2</span></span><span>'+esc(r.name)+'</span></button>'}).join("");
@@ -68,7 +70,7 @@ function localAv(){try{return localStorage.getItem(AV_KEY)||""}catch{return ""}}
 function myAv(){return (user&&me?.avatar)||localAv()||DEFAULT_AV}
 function frameOf(L){return L>=30?" f-plat":L>=20?" f-gold":L>=10?" f-silver":L>=5?" f-bronze":""}
 function avHtml(s,L,cls=""){const a=parseAv(s);return '<span class="av '+cls+frameOf(L||1)+'" style="--av:'+a.bg+'"><span>'+esc(a.e)+'</span></span>'}
-function myProgress(){return SnowJournal.progress(visits,resorts,new Set(Object.keys(photoMap())))}
+function myProgress(){return SnowJournal.progress(visits,resorts,new Set(Object.keys(photoMap())),{friendDays:new Set(friendVisits.map(v=>v.day)),friendResortDays:new Set(friendVisits.map(v=>v.resort_id+"|"+v.day)),friendCount:friends.filter(f=>f.accepted).length})}
 const medalCount=p=>p.medals.reduce((s,x)=>s+x.tier,0);
 function pendingInvite(){try{return localStorage.getItem(INV_KEY)||""}catch{return ""}}
 function redirectTo(){const c=pendingInvite();return location.origin+"/"+(c?"?invite="+encodeURIComponent(c):"")}
@@ -95,7 +97,7 @@ function drawMe(){
  $("mePhotos").innerHTML=pics.length?pics.slice(0,9).map(x=>'<button class="ph-tile" data-pass-resort="'+x.id+'"><img alt="" loading="lazy" src="'+esc(x.src)+'"><span>'+esc(get(x.id).name)+' · '+(+x.day.slice(5,7))+'/'+(+x.day.slice(8))+'</span></button>').join(""):'<button class="empty-tile" data-log>📷<span>打卡时加一张照片，这里就是你的雪季相册</span></button>';
  const seen=[...new Set([...visits].sort((a,b)=>b.day.localeCompare(a.day)).map(v=>v.resort_id))].map(get).filter(Boolean);
  $("meStamps").innerHTML=seen.length?seen.map(r=>'<button class="mini-stamp" data-pass-resort="'+r.id+'">'+stampFor(r)+'</button>').join(""):'<p class="meta">还没有印章。去任意雪场打卡，盖下第一枚。</p>';
- $("meMedals").innerHTML=myProgress().medals.map(x=>'<span class="medal t'+x.tier+'"><span class="medal-disc"><span>'+x.icon+'</span></span><b>'+esc(x.name)+'</b></span>').join("");
+ const got=myProgress().medals.filter(x=>x.tier).sort((a,b)=>b.tier-a.tier);$("meMedalsCount").textContent=got.length+" / "+myProgress().medals.length;$("meMedals").innerHTML=got.length?got.slice(0,8).map(x=>'<span class="medal t'+x.tier+'"><span class="medal-disc">'+medalIcon(x)+'</span><b>'+esc(x.name)+'</b></span>').join(""):'<p class="meta">还没有奖牌。打一次卡就能拿到第一枚。</p>';
 }
 function drawFriends(){
  const inc=friends.filter(f=>!f.accepted&&f.incoming),out=friends.filter(f=>!f.accepted&&!f.incoming),acc=friends.filter(f=>f.accepted);
@@ -127,7 +129,7 @@ $("palSheet").addEventListener("close",()=>{palOpen=null});
 $("palBody").onclick=async e=>{const r=e.target.closest("[data-pass-resort]");if(r){$("palSheet").close();if(typeof showDetail==="function")showDetail(r.dataset.passResort);return}
  const u=e.target.closest("[data-unfriend]");if(!u||!confirm("确定移除「"+friendName(u.dataset.unfriend)+"」？对方也会看不到你的打卡。"))return;
  try{check(await sb.rpc("sg_friend_action",{other:u.dataset.unfriend,decision:"remove"}));$("palSheet").close();await loadFriends();await loadPosts();msg("已移除")}catch(e){msg(e.message)}};
-async function loadFriends(){friends=check(await sb.rpc("sg_friends_list"))||[];try{friendVisits=check(await sb.rpc("sg_friends_visits"))||[]}catch{friendVisits=[]}drawSocial()}
+async function loadFriends(){friends=check(await sb.rpc("sg_friends_list"))||[];try{friendVisits=check(await sb.rpc("sg_friends_visits"))||[]}catch{friendVisits=[]}drawJournal()}
 async function applyInvite(){const c=pendingInvite();if(!c||!user||!me)return;try{localStorage.removeItem(INV_KEY)}catch{}if(c===me.code)return;try{check(await sb.rpc("sg_request",{invite:c}));await loadFriends();await loadPosts();switchTab("socialView");showMeTab("friends");msg("已经通过邀请链接加为雪友 🎉")}catch{msg("这个邀请链接无效或已失效")}}
 $("friendForm").onsubmit=async e=>{e.preventDefault();try{check(await sb.rpc("sg_request",{invite:$("inviteCode").value}));$("inviteCode").value="";await loadFriends();await loadPosts();msg("已加为雪友 🎉")}catch(e){msg(/Invalid invite/.test(e.message)?"邀请码不对，再检查一下":e.message)}};
 $("friendRequests").onclick=async e=>{const b=e.target.closest("[data-friend-action]");if(!b)return;try{check(await sb.rpc("sg_friend_action",{other:b.dataset.id,decision:b.dataset.friendAction}));await loadFriends();await loadPosts();if(sharing)await poll()}catch(e){msg(e.message)}};
