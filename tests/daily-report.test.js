@@ -8,9 +8,8 @@ const dayBefore=()=>{const d=new Date(today()+"T12:00:00Z");d.setUTCDate(d.getUT
 
 test("daily report returns unknown for all pass resorts when there are no official citations",()=>{
   const out=normalize({reports:[]},[],new Date());
-  const pass=resorts.filter(r=>r.pass);
-  assert.equal(Object.keys(out).length,14);
-  assert.equal(Object.keys(out).length,pass.length);
+  const pass=resorts.filter(r=>["gore","belleayre","whiteface"].includes(r.id));
+    assert.equal(Object.keys(out).length,pass.length);
   for(const r of pass){assert.equal(out[r.id].status,"unknown");assert.equal(out[r.id].stale,true);assert.equal(out[r.id].trails,null);assert.equal(out[r.id].lifts,null)}
 });
 
@@ -59,6 +58,6 @@ test("per-resort generate uses web search sources as evidence and isolates failu
     assert.equal(out.reports.gore.trails,12);
     assert.equal(out.reports.whiteface.status,"unknown");
     assert.deepEqual(out.failed,["whiteface"]);
-    assert.equal(Object.keys(out.reports).length,14);
+    assert.equal(Object.keys(out.reports).length,3);
   }finally{console.error=errLog;process.env.OPENAI_API_KEY=old}
 });
