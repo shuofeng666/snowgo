@@ -1,0 +1,6 @@
+const http=require("node:http"),fs=require("node:fs/promises"),path=require("node:path");
+const {collect}=require("./api/reports");
+const allowed=new Set(["index.html","styles.css","app.js","resorts.js","manifest.webmanifest","icon.svg"]);
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".webmanifest":"application/manifest+json",".svg":"image/svg+xml"};
+let cached,stamp=0,pending;
+http.createServer(async(req,res)=>{try{const pathname=new URL(req.url,"http://localhost").pathname;if(pathname==="/api/reports"){if(!cached||Date.now()-stamp>900000){if(!pending)pending=collect().then(x=>{cached=x;stamp=Date.now()}).finally(()=>pending=null);await pending}res.writeHead(200,{"Content-Type":"application/json"});return res.end(JSON.stringify(cached))}const file=pathname==="/"?"index.html":pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end("Not found")}res.writeHead(200,{"Content-Type":mime[path.extname(file)]});res.end(await fs.readFile(path.join(__dirname,file)))}catch{res.writeHead(500);res.end("Unavailable")}}).listen(process.env.PORT||3000,"127.0.0.1",()=>console.log("SnowGo: http://localhost:"+(process.env.PORT||3000)));

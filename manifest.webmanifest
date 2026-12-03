@@ -1,0 +1,15 @@
+{
+  "name": "SnowGo 雪行手册",
+  "short_name": "SnowGo",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e9efee",
+  "theme_color": "#e9efee",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

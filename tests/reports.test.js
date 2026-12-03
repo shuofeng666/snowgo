@@ -1,0 +1,7 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {parse}=require("../api/reports");const {resorts}=require("../resorts");
+test("14 pass partners and unique ids",()=>{assert.equal(resorts.filter(r=>r.pass).length,14);assert.equal(new Set(resorts.map(r=>r.id)).size,resorts.length)});
+test("ORDA extracts explicit counts, date, and open names",()=>{const x=parse(resorts.find(r=>r.id==="whiteface"),'<h1>Trails Open 9 Lifts Open 2</h1> Reported Conditions for Wednesday, Dec 2, 2026 at 05:29 am Surface Conditions Base Depth: 12-32 in. <img alt="Face Lift is open"><img alt="Easier"><img alt="Boreen is open">',Date.parse("2026-12-02T16:00:00Z"));assert.equal(x.trails,9);assert.equal(x.lifts,2);assert.equal(x.stale,false);assert.deepEqual(x.openTrails,["Boreen"]);assert.deepEqual(x.openLifts,["Face Lift"])});
+test("missing fields never become zero or fresh",()=>{const x=parse(resorts[0],"<h1>Trails Open Lifts Open</h1>");assert.equal(x.trails,null);assert.equal(x.lifts,null);assert.equal(x.stale,true)});
+test("Oak stale counts are flagged",()=>{const x=parse(resorts.find(r=>r.id==="oak"),"Date / Time 11.05.2026 - ::PM Base Depth Range 0 Total Trails Open 0 Total Lifts Open 0",Date.parse("2026-12-02"));assert.equal(x.trails,0);assert.equal(x.stale,true)});
+test("Monarch counts",()=>{const x=parse(resorts.find(r=>r.id==="monarch"),"Last Updated: December 2, 2026 - 05:35 AM Lifts Open: 2 of 9 Trails Open: 31 of 80",Date.parse("2026-12-02T16:00:00Z"));assert.equal(x.trails,31);assert.equal(x.lifts,2)});
