@@ -17,7 +17,7 @@
       "maxDuration": 15
     },
     "api/daily-report.js": {
-      "maxDuration": 60
+      "maxDuration": 150
     }
   },
   "headers": [

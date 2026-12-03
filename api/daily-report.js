@@ -15,7 +15,9 @@ module.exports=async(req,res)=>{
   if(typeof req.url!=="string"||new URL(req.url,"https://snowgo.invalid").search){res.setHeader("Cache-Control","no-store");return res.status(404).json({error:"Not found"})}
   try{
     const data=await generate();
-    res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");
+    // If some resorts still failed, try again in 2 hours instead of waiting until tomorrow.
+    const ttl=data.failed.length?Math.min(7200,secondsUntilRefresh()):secondsUntilRefresh();
+    res.setHeader("Cache-Control","public, s-maxage="+ttl+", stale-while-revalidate=0");
     return res.status(200).json(data);
   }catch(e){
     console.error("[daily-report] failed:",e?.message||e);
