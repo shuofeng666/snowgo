@@ -1,4 +1,5 @@
--- Run in a dedicated SnowGo Supabase project as database owner.
+-- Run once in the SQL Editor of the Supabase project (the Go Fish project works: every SnowGo object is prefixed sg_,
+-- so nothing collides with Go Fish tables). Safe to run again.
 -- Never use the service_role key in the browser. All precise location access is through RPCs.
 begin;
 create table if not exists public.sg_resorts(id text primary key, lat double precision not null, lon double precision not null, pass boolean not null);
@@ -69,6 +70,8 @@ create table if not exists public.sg_live(
 alter table public.sg_resorts enable row level security;
 alter table public.sg_profiles enable row level security;
 alter table public.sg_friends enable row level security;
+-- Optional check-in photo (small JPEG data URL) so photos follow the account.
+alter table public.sg_visits add column if not exists photo text check(photo is null or (char_length(photo)<=140000 and photo like 'data:image/jpeg;base64,%'));
 alter table public.sg_visits enable row level security;
 alter table public.sg_posts enable row level security;
 alter table public.sg_live enable row level security;
