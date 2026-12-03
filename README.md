@@ -15,7 +15,7 @@ Vercel: import repository as an Other/static project; no build step or API keys 
 - All 14 2026–27 Snow Pass partners, separate nearby candidate catalog (44 resorts total), favorites, map, 2/2.5/3-hour road-time filters, optional browser location (Albany default).
 - Live Open-Meteo seven-day model data for approximate resort coordinates: new snowfall, rain, temperature, gusts, modeled ground snow depth. Big Snow excluded from outdoor weather calculations.
 - OSRM public routing estimates, not live traffic or winter road safety. Distant pass resorts remain visible. Nearby candidates without a routing response are explicitly labeled unverified; catalog is not exhaustive.
-- Official report adapters: Belleayre, Gore, Whiteface (printable ORDA report), Oak, Monarch. Explicit numeric counts only, names when present in ORDA alt attributes. Missing or old reports are not considered confirmed open. Other resorts link to official sites; automatic parsing not yet implemented.
+- Official report adapters: Belleayre, Gore, Whiteface (printable ORDA report), Oak, Monarch, Ski Butternut and Mount Southington. Explicit numeric counts only, names when present in ORDA alt attributes. Missing or old reports are not considered confirmed open. Other resorts link to official sites; automatic parsing not yet implemented.
 - No fabricated live numbers; timestamps and source links. Weather risk flags are heuristics, not a safety recommendation.
 - Favorites stored locally; no accounts or API keys. Device location used only after explicit button click; coordinates sent to OSRM and navigation provider if requested.
 
