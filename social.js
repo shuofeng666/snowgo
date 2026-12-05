@@ -66,7 +66,7 @@ $("visitHistory").onclick=async e=>{const b=e.target.closest("[data-remove-visit
 // ---------- 雪友证 / 好友（照 FishGo 钓鱼证的样子做）----------
 const TITLES=[[50,"雪山之王"],[40,"传奇滑手"],[30,"雪场大师"],[20,"刻滑达人"],[10,"老雪友"],[5,"初级滑手"],[1,"新手雪友"]];
 const titleOf=L=>TITLES.find(([m])=>L>=m)[1],nextTitle=L=>[...TITLES].reverse().find(([m])=>m>L);
-const EMOJIS=["⛷️","🏂","🎿","🏔️","❄️","☃️","🐧","🦊","🐻","🐼","🐰","🦉","🐺","🌲","☕","🔥"];
+const EMOJIS=["⛷️","🏂","🎿","🏔️","❄️","☃️","🐧","🦊","🐻","🐼","🐰","🦉","🐺","🐵","🌲","☕","🔥"];
 const COLORS=["#326d86","#2f6f62","#5c7a3a","#b0782a","#a2532f","#8a3b4b","#7a4f8a","#263d47"];
 const AV_KEY="snowgo-avatar",INV_KEY="snowgo-pending-invite",DEFAULT_AV="⛷️|#326d86";
 let friendVisits=[],posts=[],meTab="me",avDraft=null,palOpen=null;
@@ -136,7 +136,12 @@ $("palBody").onclick=async e=>{const r=e.target.closest("[data-pass-resort]");if
  try{check(await sb.rpc("sg_friend_action",{other:u.dataset.unfriend,decision:"remove"}));$("palSheet").close();await loadFriends();await loadPosts();msg("已移除")}catch(e){msg(e.message)}};
 async function loadFriends(){friends=check(await sb.rpc("sg_friends_list"))||[];try{friendVisits=check(await sb.rpc("sg_friends_visits"))||[]}catch{friendVisits=[]}drawJournal()}
 async function applyInvite(){const c=pendingInvite();if(!c||!user||!me)return;try{localStorage.removeItem(INV_KEY)}catch{}if(c===me.code)return;try{check(await sb.rpc("sg_request",{invite:c}));await loadFriends();await loadPosts();switchTab("socialView");showMeTab("friends");msg("已经通过邀请链接加为雪友 🎉")}catch{msg("这个邀请链接无效或已失效")}}
-$("friendForm").onsubmit=async e=>{e.preventDefault();try{check(await sb.rpc("sg_request",{invite:$("inviteCode").value}));$("inviteCode").value="";await loadFriends();await loadPosts();msg("已加为雪友 🎉")}catch(e){msg(/Invalid invite/.test(e.message)?"邀请码不对，再检查一下":e.message)}};
+// Accept a bare code, a code with spaces/dashes, or a whole invite link.
+function cleanInvite(v){v=String(v||"").trim();const m=v.match(/[?&]invite=([^&#\s]+)/i);if(m)v=decodeURIComponent(m[1]);return v.replace(/[^0-9a-z]/gi,"").toUpperCase()}
+$("friendForm").onsubmit=async e=>{e.preventDefault();const code=cleanInvite($("inviteCode").value),btn=e.target.querySelector("button"),say=t=>{$("friendMsg").textContent=t};
+ if(!code){say("先输入朋友的邀请码");return}if(me?.code&&code===me.code){say("这是你自己的邀请码，要填朋友的");return}
+ btn.disabled=true;say("正在添加…");
+ try{check(await sb.rpc("sg_request",{invite:code}));$("inviteCode").value="";await loadFriends();await loadPosts();say("已加为雪友 🎉")}catch(e){say(/Invalid invite/.test(e.message)?"邀请码不对，再检查一下":/Sign in/.test(e.message)?"先登录再加好友":e.message)}finally{btn.disabled=false}};
 $("friendRequests").onclick=async e=>{const b=e.target.closest("[data-friend-action]");if(!b)return;try{check(await sb.rpc("sg_friend_action",{other:b.dataset.id,decision:b.dataset.friendAction}));await loadFriends();await loadPosts();if(sharing)await poll()}catch(e){msg(e.message)}};
 $("friendsList").onclick=e=>{const b=e.target.closest("[data-pal]");if(b)openPal(b.dataset.pal)};
 $("profileForm").onsubmit=async e=>{e.preventDefault();try{me=check(await sb.rpc("sg_me",{display_name:$("displayName").value}));drawSocial();msg("昵称已保存")}catch(e){msg(e.message)}};
