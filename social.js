@@ -9,7 +9,7 @@ function journalMsg(s){$("journalStatus").textContent=s}
 function guest(){try{return JSON.parse(localStorage.getItem("snowgo-guest-visits")||"[]")}catch{return []}}
 function saveGuest(){localStorage.setItem("snowgo-guest-visits",JSON.stringify(visits))}
 function options(){return resorts.map(r=>'<option value="'+r.id+'">'+esc(r.name)+(r.pass?" · Pass":"")+'</option>').join("")}
-$("visitResort").innerHTML=options();$("liveResort").innerHTML=options();$("postResort").innerHTML=options();$("visitDate").value=today();
+$("visitResort").innerHTML=options();$("liveResort").innerHTML=options();$("momentResort").innerHTML=options();$("momentDay").value=today();$("visitDate").value=today();
 // Check-in photos stay on this device (small JPEGs in localStorage), keyed by resort|day.
 function localPhotos(){try{return JSON.parse(localStorage.getItem("snowgo-visit-photos")||"{}")}catch{return {}}}
 function photoMap(){const m=localPhotos();for(const v of visits)if(v.photo)m[v.resort_id+"|"+v.day]=v.photo;return m}
@@ -125,7 +125,7 @@ function openPal(id){
   +'<div class="id-stats pal-stats"><div><b>'+st.s.days+'</b><small>本季滑雪日</small></div><div><b>'+latest.size+'</b><small>去过雪场</small></div><div><b>'+medalCount(st.p)+'</b><small>奖牌</small></div></div>'
   +'<div class="pal-together">'+(st.together?'🤝 你们有 '+st.together+' 天同一天在滑雪'+(st.sameResort?'，其中 '+st.sameResort+' 天在同一座雪场':''):'⛷️ 还没有同一天滑过，约一次吧！')+'</div>'
   +'<h3>TA 的印章</h3>'+(latest.size?'<div class="stamp-grid">'+[...latest].map(([rid,day])=>{const r=get(rid);return r?'<button class="stamp-tile inked" data-pass-resort="'+rid+'"><span class="passport-stamp">'+(pics.get(rid)?SnowStamp.svg(r,{state:"photo",photo:pics.get(rid).photo,day:pics.get(rid).day}):SnowStamp.svg(r,{state:"inked",day}))+'</span><span>'+esc(r.name)+'</span></button>':""}).join("")+'</div>':'<p class="meta">TA 还没有打卡，或者关掉了打卡分享。</p>')
-  +(ps.length?'<h3>TA 分享的照片</h3><div class="photo-wall">'+ps.map(postTile).join("")+'</div>':'')
+  +(moments.some(m=>m.user_id===id)?'<h3>TA 的动态</h3><div class="moment-feed">'+moments.filter(m=>m.user_id===id).map(momentCard).join("")+'</div>':'')+(ps.length?'<h3>TA 分享的照片</h3><div class="photo-wall">'+ps.map(postTile).join("")+'</div>':'')
   +'<button class="outline wide danger" data-unfriend="'+id+'">移除这个雪友</button>';
  if(!$("palSheet").open)$("palSheet").showModal();
 }
@@ -161,12 +161,53 @@ $("liveStop").onclick=()=>stop();
 $("liveStart").onclick=()=>{if(!user||sharing||stopping)return;const r=get($("liveResort").value);if(!navigator.geolocation){msg("浏览器不支持 GPS");return}if(!confirm("仅和同一雪场、已互相添加且也开启共享的好友分享实时位置。最长2小时，关闭页面或切至后台会停止，位置可能延迟。确认开启？"))return;sharing=true;selectedResort=r.id;const token=++generation;let started=false;$("liveStart").disabled=true;$("liveStop").disabled=false;$("liveResort").disabled=true;msg("正在获取 GPS，请在雪场且允许定位…");expiry=setTimeout(()=>stop("两小时共享已结束"),7200000);watch=navigator.geolocation.watchPosition(p=>{if(!sharing||token!==generation)return;const c=p.coords,k=Math.PI/180,d=Math.hypot((c.latitude-r.lat)*111.2,(c.longitude-r.lon)*111.2*Math.cos(r.lat*k));if(c.accuracy>200||d>5){if(started)stop("已离开近似雪场范围或 GPS 精度不足，停止共享");else msg("需位于所选雪场约5km范围内，GPS 精度≤200m");return}ownPos={lat:c.latitude,lon:c.longitude};if(Date.now()-lastSent<15000)return;lastSent=Date.now();pending=pending.catch(()=>{}).then(async()=>{if(!sharing||token!==generation)return;check(await sb.rpc("sg_share",{resort:r.id,latitude:c.latitude,longitude:c.longitude,accuracy_m:c.accuracy,starting:!started}));if(!sharing||token!==generation)return;started=true;$("livePanel").hidden=false;msg("正在共享 · 仅同场好友 · "+r.name);await poll()}).catch(e=>{if(token===generation){stop("共享失败："+e.message)}})},e=>stop("GPS 不可用："+e.message),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});timer=setInterval(()=>{if(sharing&&started&&Date.now()-lastSent>105000)stop("GPS 更新中断，已停止共享");else poll()},15000)};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&sharing)stop("切至后台，已停止共享")});window.addEventListener("pagehide",()=>{if(sharing)stop("页面已关闭")});
 async function compress(file,maxDim=900,limit=420000){if(!file||!file.type.startsWith("image/")||file.size>15*1024*1024)throw Error("请选择15MB以内的照片");const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement("canvas");let scale=Math.min(1,maxDim/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);for(let q=.8;q>=.2;q-=.1){const data=canvas.toDataURL("image/jpeg",q);if(data.length<=limit&&data.startsWith("data:image/jpeg;base64,"))return data}throw Error("照片压缩后仍太大")}finally{URL.revokeObjectURL(url)}}
-async function loadPosts(){posts=check(await sb.from("sg_posts").select("id,user_id,resort_id,caption,photo,created_at").order("created_at",{ascending:false}).limit(30))||[];$("posts").innerHTML=posts.length?posts.map(postTile).join(""):'<div class="empty-tile">🖼️<span>还没有照片。分享一张，雪友都能看到。</span></div>';if(palOpen&&$("palSheet").open)openPal(palOpen)}
-$("postForm").onsubmit=async e=>{e.preventDefault();try{const file=$("photoFile").files[0];if(!confirm("这张照片将分享给已接受的好友，可能被他们截图或保存。继续？"))return;const photo=await compress(file);check(await sb.from("sg_posts").insert({user_id:user.id,resort_id:$("postResort").value,caption:$("postCaption").value.trim(),photo}));$("postForm").reset();$("postForm").closest("details").open=false;await loadPosts();msg("照片已分享")}catch(e){msg("上传失败："+e.message)}};
+// ---- 滑雪日动态: up to 9 photos + 1 short video per post, buddies only ----
+const MB=1024*1024,MAX_PHOTOS=9,MAX_VIDEO=20*MB,BUCKET="sg-moments";
+let moments=[],mediaUrls={},momentFiles=[],momentsReady=false,viewer={list:[],i:0};
+function dataBlob(d){const [h,b]=d.split(",");const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5,h.indexOf(";"))})}
+function videoType(f){return /quicktime|\.mov$/i.test(f.type||f.name)?"video/quicktime":/webm/i.test(f.type)?"video/webm":"video/mp4"}
+function drawMomentPreview(){$("momentPreview").innerHTML=momentFiles.map((f,i)=>'<span class="mp-item">'+(f.type.startsWith("video/")?'<video src="'+f.url+'" muted playsinline></video><i>▶</i>':'<img src="'+f.url+'" alt="">')+'<button type="button" data-mp-del="'+i+'" aria-label="去掉">✕</button></span>').join("")}
+$("momentFiles").onchange=e=>{const add=[...e.target.files];e.target.value="";let note="";
+ for(const f of add){const isV=f.type.startsWith("video/");
+  if(isV){if(momentFiles.some(x=>x.type.startsWith("video/"))){note="一条动态只能放 1 段视频";continue}if(f.size>MAX_VIDEO){note="视频太大了（"+Math.round(f.size/MB)+"MB），要 20MB 以内，剪短一点再试";continue}}
+  else if(f.type.startsWith("image/")){if(momentFiles.filter(x=>!x.type.startsWith("video/")).length>=MAX_PHOTOS){note="最多 9 张照片";continue}}else continue;
+  momentFiles.push(Object.assign(f,{url:URL.createObjectURL(f)}))}
+ $("momentMsg").textContent=note;drawMomentPreview()};
+$("momentPreview").onclick=e=>{const b=e.target.closest("[data-mp-del]");if(!b)return;const [f]=momentFiles.splice(+b.dataset.mpDel,1);URL.revokeObjectURL(f.url);drawMomentPreview()};
+$("momentForm").onsubmit=async e=>{e.preventDefault();const say=t=>$("momentMsg").textContent=t,btn=$("momentSend");
+ if(!user){say("先登录");return}if(!momentFiles.length){say("先选几张照片或一段视频");return}
+ if(!confirm("这条动态会给你的雪友看，他们可能会截图或保存。发布？"))return;
+ const id=crypto.randomUUID(),media=[],done=[];btn.disabled=true;
+ try{for(let i=0;i<momentFiles.length;i++){const f=momentFiles[i],isV=f.type.startsWith("video/");say("正在上传 "+(i+1)+" / "+momentFiles.length+(isV?"（视频会慢一点）":"")+"…");
+   const body=isV?f:dataBlob(await compress(f,1600,700000)),type=isV?videoType(f):"image/jpeg",path=user.id+"/"+id+"/"+i+(isV?(type==="video/quicktime"?".mov":type==="video/webm"?".webm":".mp4"):".jpg");
+   const up=await sb.storage.from(BUCKET).upload(path,body,{contentType:type,upsert:false});if(up.error)throw up.error;done.push(path);media.push({path,type:isV?"video":"image"})}
+  check(await sb.from("sg_moments").insert({id,user_id:user.id,resort_id:$("momentResort").value,day:$("momentDay").value,caption:$("momentCaption").value.trim(),media}));
+  momentFiles.forEach(f=>URL.revokeObjectURL(f.url));momentFiles=[];drawMomentPreview();$("momentCaption").value="";$("momentBox").open=false;say("");await loadMoments();msg("动态已发布 🎉")}
+ catch(x){if(done.length)await sb.storage.from(BUCKET).remove(done).catch(()=>{});const m=x?.message||String(x);say("没发出去："+(/Too many posts/.test(m)?"今天发得太多了，明天再发":/Bucket not found|relation .*sg_moments|sg_moments/i.test(m)?"动态功能还没开通（需要在数据库运行一段代码）":/exceeded|too large|Payload/i.test(m)?"文件太大":m))}
+ finally{btn.disabled=false}};
+async function loadMoments(){if(!user){moments=[];$("moments").innerHTML="";return}
+ const r=await sb.from("sg_moments").select("id,user_id,resort_id,day,caption,media,created_at").order("created_at",{ascending:false}).limit(40);
+ if(r.error){momentsReady=false;moments=[];$("moments").innerHTML="";return}momentsReady=true;moments=r.data||[];
+ const need=[...new Set(moments.flatMap(m=>(m.media||[]).map(x=>x.path)).filter(p=>!mediaUrls[p]))];
+ if(need.length){const s=await sb.storage.from(BUCKET).createSignedUrls(need,6*3600);for(const x of s.data||[])if(x.signedUrl)mediaUrls[x.path]=x.signedUrl}
+ $("moments").innerHTML=moments.length?moments.map(momentCard).join(""):'<div class="empty-tile">🎿<span>还没有动态。滑完发一条，放几张照片和一段视频，雪友都能看到。</span></div>';
+ if(palOpen&&$("palSheet").open)openPal(palOpen)}
+function momentCard(m){const f=m.user_id===user?.id?{name:me?.name||"我",avatar:me?.avatar}:friends.find(x=>x.user_id===m.user_id)||{name:"雪友"},r=get(m.resort_id),list=(m.media||[]).filter(x=>mediaUrls[x.path]);
+ const vid=list.find(x=>x.type==="video"),pics=list.filter(x=>x.type==="image");
+ return '<article class="card moment" data-moment="'+m.id+'"><div class="mo-head">'+avHtml(f.avatar,null,"sm")+'<div><b data-noi18n>'+esc(f.name)+'</b><small>'+esc(r?.name||"")+' · '+(+m.day.slice(5,7))+'/'+(+m.day.slice(8))+' '+weekZh(m.day)+'</small></div>'+(m.user_id===user?.id?'<button class="ph-del" data-delete-moment="'+m.id+'" aria-label="删除动态">✕</button>':'')+'</div>'
+  +(m.caption?'<p data-noi18n>'+esc(m.caption)+'</p>':'')
+  +(vid?'<video class="moment-video" src="'+esc(mediaUrls[vid.path])+'" controls playsinline preload="metadata"></video>':'')
+  +(pics.length?'<div class="moment-pics n'+Math.min(pics.length,3)+'">'+pics.map((x,i)=>'<img loading="lazy" alt="" src="'+esc(mediaUrls[x.path])+'" data-view="'+m.id+'|'+i+'">').join("")+'</div>':'')+'</article>'}
+function weekZh(d){return "周"+"日一二三四五六"[new Date(d+"T12:00:00Z").getUTCDay()]}
+function showMedia(){const x=viewer.list[viewer.i];$("mediaView").innerHTML=x?'<img alt="" src="'+esc(x)+'">':"";$("mediaPrev").hidden=viewer.i<=0;$("mediaNext").hidden=viewer.i>=viewer.list.length-1}
+document.addEventListener("click",async e=>{const v=e.target.closest("[data-view]");if(v){const [id,i]=v.dataset.view.split("|"),m=moments.find(x=>x.id===id);if(!m)return;viewer={list:m.media.filter(x=>x.type==="image"&&mediaUrls[x.path]).map(x=>mediaUrls[x.path]),i:+i};showMedia();$("mediaSheet").showModal();return}
+ const d=e.target.closest("[data-delete-moment]");if(d){if(!confirm("删除这条动态？照片和视频也会一起删掉。"))return;const m=moments.find(x=>x.id===d.dataset.deleteMoment);try{if(m)await sb.storage.from(BUCKET).remove(m.media.map(x=>x.path));check(await sb.from("sg_moments").delete().eq("id",m.id).eq("user_id",user.id));await loadMoments()}catch(x){msg(x.message)}}});
+$("mediaClose").onclick=()=>$("mediaSheet").close();$("mediaPrev").onclick=()=>{viewer.i--;showMedia()};$("mediaNext").onclick=()=>{viewer.i++;showMedia()};
+async function loadPosts(){posts=check(await sb.from("sg_posts").select("id,user_id,resort_id,caption,photo,created_at").order("created_at",{ascending:false}).limit(30))||[];await loadMoments();$("posts").innerHTML=posts.length?posts.map(postTile).join(""):'';if(palOpen&&$("palSheet").open)openPal(palOpen)}
 $("posts").onclick=async e=>{if(e.target.closest("img")){e.target.closest("figure").classList.toggle("big");return}const b=e.target.closest("[data-delete-post]");if(!b||!confirm("删除此照片？"))return;try{check(await sb.from("sg_posts").delete().eq("id",b.dataset.deletePost).eq("user_id",user.id));await loadPosts()}catch(e){msg(e.message)}};
 $("socialRefresh").onclick=async()=>{try{await loadFriends();await loadPosts();if(sharing)await poll();msg("好友数据已更新")}catch(e){msg(e.message)}};
 $("signOut").onclick=async()=>{await stop();try{check(await sb.auth.signOut())}catch(e){msg(e.message)}};
-async function session(u){if(user?.id===u?.id&&me)return;if(sharing)await stop();user=u;me=null;friends=[];visits=[];visitsReady=false;friendVisits=[];posts=[];palOpen=null;if($("palSheet").open)$("palSheet").close();document.querySelectorAll("#socialView .member-only").forEach(x=>x.hidden=!u);document.querySelectorAll("#socialView .guest-only").forEach(x=>x.hidden=!!u);$("sharePhotoRow").hidden=!u;$("posts").innerHTML="";drawJournal();try{if(u){me=check(await sb.rpc("sg_me",{}));$("displayName").value=me.name;$("myCode").textContent=me.code;await loadVisits();await loadFriends();await loadPosts();msg("");await applyInvite()}else{await loadVisits();msg("")}}catch(e){msg("账号数据加载失败："+e.message);journalMsg("云端记录不可用")}}
+async function session(u){if(user?.id===u?.id&&me)return;if(sharing)await stop();user=u;me=null;friends=[];visits=[];visitsReady=false;friendVisits=[];posts=[];palOpen=null;if($("palSheet").open)$("palSheet").close();document.querySelectorAll("#socialView .member-only").forEach(x=>x.hidden=!u);document.querySelectorAll("#socialView .guest-only").forEach(x=>x.hidden=!!u);$("sharePhotoRow").hidden=!u;$("posts").innerHTML="";$("moments").innerHTML="";moments=[];drawJournal();try{if(u){me=check(await sb.rpc("sg_me",{}));$("displayName").value=me.name;$("myCode").textContent=me.code;await loadVisits();await loadFriends();await loadPosts();msg("");await applyInvite()}else{await loadVisits();msg("")}}catch(e){msg("账号数据加载失败："+e.message);journalMsg("云端记录不可用")}}
 window.SnowSocial={photoFor(id){return latestPhoto(id)},visited(id){return seasonVisits(id).length>0},visits(){return visits.slice()},photos(){return photoMap()},stamp(r,opt){return SnowStamp.svg(r,opt)},openVisit(id){$("visitResort").value=id;document.querySelector('.tab[data-tab="journalView"]').click();$("visitSheet").showModal()},onTab(id){if(id==="socialView"&&sharing)poll()},remaining(id){return visitsReady?SnowJournal.summarize(visits).remaining(id):null}};
 // Login like Go Fish: email + password works inside the iPhone home-screen app.
 // (A link in an email always opens Safari, which keeps its own separate login.)
