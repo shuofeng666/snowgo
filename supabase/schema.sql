@@ -52,7 +52,7 @@ on conflict(id) do update set lat=excluded.lat,lon=excluded.lon,pass=excluded.pa
 create table if not exists public.sg_profiles(
  user_id uuid primary key references auth.users on delete cascade, name text not null default 'Snowboarder' check(char_length(name) between 1 and 40),
  code text unique not null default upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)));
--- Avatar is "emoji|#rrggbb"; share_visits lets accepted friends see which resorts/days you skied (no notes, tickets or photos).
+-- Avatar is "emoji|#rrggbb"; share_visits lets accepted friends see which resorts/days you skied (no notes or tickets; a photo only when that check-in has share_photo on).
 alter table public.sg_profiles add column if not exists avatar text check(avatar is null or char_length(avatar)<=24);
 alter table public.sg_profiles add column if not exists share_visits boolean not null default true;
 create table if not exists public.sg_friends(
@@ -75,6 +75,7 @@ alter table public.sg_profiles enable row level security;
 alter table public.sg_friends enable row level security;
 -- Optional check-in photo (small JPEG data URL) so photos follow the account.
 alter table public.sg_visits add column if not exists photo text check(photo is null or (char_length(photo)<=140000 and photo like 'data:image/jpeg;base64,%'));
+alter table public.sg_visits add column if not exists share_photo boolean not null default false;
 alter table public.sg_visits enable row level security;
 alter table public.sg_posts enable row level security;
 alter table public.sg_live enable row level security;
@@ -122,9 +123,13 @@ create function public.sg_friends_list() returns table(user_id uuid,name text,ac
  select p.user_id,p.name,f.accepted,f.receiver=auth.uid(),p.avatar,f.created_at from public.sg_friends f join public.sg_profiles p on p.user_id=case when f.sender=auth.uid() then f.receiver else f.sender end where auth.uid() in(f.sender,f.receiver);
 $$;
 -- Accepted friends' check-ins (resort + day only), for friends who keep sharing on.
-create or replace function public.sg_friends_visits() returns table(user_id uuid,resort_id text,day date) language sql stable security definer set search_path='' as $$
- select v.user_id,v.resort_id,v.day from public.sg_visits v join public.sg_profiles p on p.user_id=v.user_id
+drop function if exists public.sg_friends_visits();
+create function public.sg_friends_visits() returns table(user_id uuid,resort_id text,day date,photo text) language sql stable security definer set search_path='' as $$
+ select v.user_id,v.resort_id,v.day,case when v.share_photo then v.photo end from public.sg_visits v join public.sg_profiles p on p.user_id=v.user_id
  where p.share_visits and exists(select 1 from public.sg_friends f where f.accepted and ((f.sender=auth.uid() and f.receiver=v.user_id) or (f.receiver=auth.uid() and f.sender=v.user_id)));
+$$;
+create or replace function public.sg_set_photo_share(resort text,visit_day date,share boolean) returns void language sql security definer set search_path='' as $$
+ update public.sg_visits set share_photo=coalesce(share,false) where user_id=auth.uid() and resort_id=resort and day=visit_day;
 $$;
 create or replace function public.sg_set_profile(new_avatar text default null,new_share boolean default null) returns jsonb language plpgsql security definer set search_path='' as $$
 begin
@@ -166,8 +171,8 @@ declare n int; begin
 end $$;
 drop trigger if exists sg_visit_guard on public.sg_visits;
 create trigger sg_visit_guard before insert on public.sg_visits for each row execute function public.sg_visit_guard();
-revoke all on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends(),public.sg_visit_guard() from public,anon,authenticated;
-grant execute on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends() to authenticated;
+revoke all on function public.sg_set_photo_share(text,date,boolean),public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends(),public.sg_visit_guard() from public,anon,authenticated;
+grant execute on function public.sg_set_photo_share(text,date,boolean),public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends() to authenticated;
 -- Daily report store (also in supabase/daily-report.sql).
 create table if not exists public.sg_daily_report(day date primary key,data jsonb not null,created_at timestamptz not null default now());
 alter table public.sg_daily_report enable row level security;
