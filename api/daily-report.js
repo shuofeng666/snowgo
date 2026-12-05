@@ -15,12 +15,12 @@ module.exports=async(req,res)=>{
   if(req.method!=="GET"){res.setHeader("Allow","GET");res.setHeader("Cache-Control","no-store");return res.status(405).json({error:"Method not allowed"})}
   if(typeof req.url!=="string"||new URL(req.url,"https://snowgo.invalid").search){res.setHeader("Cache-Control","no-store");return res.status(404).json({error:"Not found"})}
   try{
-    // Today's copy already saved? Serve it: no OpenAI call, whatever the CDN did.
+    // Latest copy from this week's lookup day saved? Serve it: no OpenAI call, whatever the CDN did.
     const slot=store.reportSlot();
     const saved=await store.load(slot);
     if(saved){res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");return res.status(200).json(saved)}
     const data=await generate();
-    const kept=await store.save(slot,data);
+    const kept=await store.save(store.reportDay(),data);
     // Saved: done for the day. Not saved (table missing) and some resorts failed: retry in 2 hours.
     const ttl=!kept&&data.failed.length?Math.min(7200,secondsUntilRefresh()):secondsUntilRefresh();
     res.setHeader("Cache-Control","public, s-maxage="+ttl+", stale-while-revalidate=0");
