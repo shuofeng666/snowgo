@@ -161,3 +161,38 @@ test("daily report endpoint serves the saved copy without calling OpenAI", async
   assert.equal(res.code, 200);
   assert.equal(res.body.reportDay, "2026-12-04");
 });
+
+test("hard rule: no paid lookup without the weekly permission or on other days", async () => {
+  const store = require("../lib/report-store.js");
+  const lib = require("../lib/daily-report");
+  const orig = { load: store.load, latest: store.latest, claim: store.claim, save: store.save, reportDay: store.reportDay, gen: lib.generate };
+  let generated = 0, claims = 0;
+  store.load = async () => null;
+  store.latest = async () => ({ reportDay: "2026-12-03", reports: {}, failed: [] });
+  store.save = async () => true;
+  lib.generate = async () => { generated++; return { reportDay: "x", failed: [], reports: {} }; };
+  delete require.cache[require.resolve("../api/daily-report.js")];
+  const handler = require("../api/daily-report.js");
+  const call = async () => { const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await handler({ method: "GET", url: "/api/daily-report" }, res); return res; };
+  try {
+    // Friday: never, even with permission available.
+    store.reportDay = () => "2026-12-04"; store.claim = async () => { claims++; return true; };
+    let r = await call(); assert.equal(generated, 0); assert.equal(claims, 0); assert.equal(r.body.reportDay, "2026-12-03");
+    // Saturday but the database says no (cap used up or unreachable): never.
+    store.reportDay = () => "2026-12-05"; store.claim = async () => { claims++; return false; };
+    r = await call(); assert.equal(generated, 0); assert.equal(claims, 1);
+    // Saturday with permission: exactly one lookup.
+    store.claim = async () => { claims++; return true; };
+    r = await call(); assert.equal(generated, 1);
+    // Generation fails: no retry, last saved copy is shown.
+    lib.generate = async () => { generated++; throw new Error("boom"); };
+    delete require.cache[require.resolve("../api/daily-report.js")];
+    const h2 = require("../api/daily-report.js");
+    const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+    await h2({ method: "GET", url: "/api/daily-report" }, res);
+    assert.equal(generated, 2); assert.equal(res.body.reportDay, "2026-12-03");
+  } finally {
+    Object.assign(store, { load: orig.load, latest: orig.latest, claim: orig.claim, save: orig.save, reportDay: orig.reportDay }); lib.generate = orig.gen;
+    delete require.cache[require.resolve("../api/daily-report.js")];
+  }
+});

@@ -11,6 +11,7 @@ function secondsUntilRefresh(now=new Date()){
   const wait=(REFRESH_MINUTE-minute+1440)%1440||1440;
   return Math.max(600,wait*60);
 }
+function offline(note){return {generatedAt:new Date().toISOString(),reportDay:etDay(),source:"OpenAI daily report unavailable",error:"Daily report unavailable",failed:[],reports:Object.fromEntries(resorts.filter(r=>r.pass).map(r=>[r.id,unknown(r,note)])),notes:{}}}
 module.exports=async(req,res)=>{
   if(req.method!=="GET"){res.setHeader("Allow","GET");res.setHeader("Cache-Control","no-store");return res.status(405).json({error:"Method not allowed"})}
   if(typeof req.url!=="string"||new URL(req.url,"https://snowgo.invalid").search){res.setHeader("Cache-Control","no-store");return res.status(404).json({error:"Not found"})}
@@ -19,16 +20,22 @@ module.exports=async(req,res)=>{
     const slot=store.reportSlot();
     const saved=await store.load(slot);
     if(saved){res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");return res.status(200).json(saved)}
+    // Paid lookup only on a lookup day (Thu/Sat) AND with the database's permission
+    // (hard cap: 2 per week, 1 per day). Otherwise serve the last saved copy.
+    const today=store.reportDay(),wd=new Date(today+"T12:00:00Z").getUTCDay();
+    if(!store.lookupDays().includes(wd)||!(await store.claim())){
+      const last=await store.latest();
+      res.setHeader("Cache-Control","public, s-maxage=3600, stale-while-revalidate=0");
+      return res.status(200).json(last||offline("本周查询次数已用完或暂不可查；开放状态待确认"));
+    }
     const data=await generate();
-    const kept=await store.save(store.reportDay(),data);
-    // Saved: done for the day. Not saved (table missing) and some resorts failed: retry in 2 hours.
-    const ttl=!kept&&data.failed.length?Math.min(7200,secondsUntilRefresh()):secondsUntilRefresh();
-    res.setHeader("Cache-Control","public, s-maxage="+ttl+", stale-while-revalidate=0");
+    await store.save(today,data);
+    res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");
     return res.status(200).json(data);
   }catch(e){
     console.error("[daily-report] failed:",e?.message||e);
-    // Cache the failure for 3 hours so a broken setup cannot cause repeated billable retries.
-    const data={generatedAt:new Date().toISOString(),reportDay:etDay(),source:"OpenAI daily report unavailable",error:"Daily report unavailable",failed:[],reports:Object.fromEntries(resorts.filter(r=>r.pass).map(r=>[r.id,unknown(r,"日报暂不可用；开放状态待确认")]))};
+    // The run was already counted, so a failure never leads to an extra paid retry.
+    const data=(await store.latest().catch(()=>null))||offline("日报暂不可用；开放状态待确认");
     res.setHeader("Cache-Control","public, s-maxage=10800, stale-while-revalidate=0");
     return res.status(200).json(data);
   }
