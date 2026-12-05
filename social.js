@@ -66,7 +66,7 @@ $("visitHistory").onclick=async e=>{const b=e.target.closest("[data-remove-visit
 // ---------- 雪友证 / 好友（照 FishGo 钓鱼证的样子做）----------
 const TITLES=[[50,"雪山之王"],[40,"传奇滑手"],[30,"雪场大师"],[20,"刻滑达人"],[10,"老雪友"],[5,"初级滑手"],[1,"新手雪友"]];
 const titleOf=L=>TITLES.find(([m])=>L>=m)[1],nextTitle=L=>[...TITLES].reverse().find(([m])=>m>L);
-const EMOJIS=["⛷️","🏂","🎿","🏔️","❄️","☃️","🐧","🦊","🐻","🐼","🐰","🦉","🐺","🌲","☕","🔥"];
+const EMOJIS=["⛷️","🏂","🎿","🏔️","❄️","☃️","🐧","🦊","🐻","🐼","🐰","🦉","🐺","🐵","🌲","☕","🔥"];
 const COLORS=["#326d86","#2f6f62","#5c7a3a","#b0782a","#a2532f","#8a3b4b","#7a4f8a","#263d47"];
 const AV_KEY="snowgo-avatar",INV_KEY="snowgo-pending-invite",DEFAULT_AV="⛷️|#326d86";
 let friendVisits=[],posts=[],meTab="me",avDraft=null,palOpen=null;
