@@ -254,3 +254,4 @@ details.mini-fold{margin:8px 0}details.mini-fold>summary{color:var(--blue);font-
 .photo-grid>.empty-line{grid-column:1/-1}
 .code-white{background:#fff;border-radius:12px;padding:16px;display:flex;justify-content:center}.code-white img{max-width:100%;height:auto;image-rendering:pixelated}
 .code-pick{display:block;text-align:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;color:var(--blue);cursor:pointer}.link-btn.danger{color:#b4442c;display:block;margin:0 auto 8px}.code-private{border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
+.friend-msg:empty{display:none}.friend-msg{margin:6px 0 0;color:var(--blue)}
