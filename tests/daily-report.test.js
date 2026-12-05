@@ -119,3 +119,45 @@ test("i18n phrasebook translates templates, splits and patterns",()=>{
   assert.match(tr("🎫 Gore：去 Gore Mountain 滑雪的天数。铜 1 · 银 2 · 金 4 · 白金 8，现在 1。"),/Days at Gore Mountain/);
   assert.equal(tr("这句话没有翻译"),null);
 });
+
+test("daily report is saved once a day and reused", async () => {
+  const store = require("../lib/report-store.js");
+  // The report day starts at 7:40 a.m. New York time.
+  // Day starts at 7:40 a.m. New York time; lookups only on Thursday and Saturday.
+  assert.equal(store.reportDay(new Date("2026-12-04T12:30:00Z")), "2026-12-03");
+  assert.equal(store.reportDay(new Date("2026-12-04T12:45:00Z")), "2026-12-04");
+  assert.equal(store.reportSlot(new Date("2026-12-03T12:30:00Z"), [4, 6]), "2026-11-28"); // Thu before 7:40 → last Sat
+  assert.equal(store.reportSlot(new Date("2026-12-03T13:00:00Z"), [4, 6]), "2026-12-03"); // Thu after 7:40
+  assert.equal(store.reportSlot(new Date("2026-12-04T15:00:00Z"), [4, 6]), "2026-12-03"); // Fri → Thu
+  assert.equal(store.reportSlot(new Date("2026-12-07T15:00:00Z"), [4, 6]), "2026-12-05"); // Mon → Sat
+  assert.deepEqual(store.lookupDays({ SNOWGO_REPORT_DAYS: "5,6" }), [5, 6]);
+  const cfg = { url: "https://x.supabase.co", key: "sb_publishable_x" };
+  const calls = [];
+  const fake = async (url, opt = {}) => { calls.push([url, opt.method || "GET", opt.body]); return url.includes("/rpc/") ? { ok: true, json: async () => true } : { ok: true, json: async () => [{ data: { reports: { gore: 1 } } }] }; };
+  assert.deepEqual(await store.load("2026-12-04", fake, cfg), { reports: { gore: 1 } });
+  assert.equal(await store.save("2026-12-04", { a: 1 }, fake, cfg), true);
+  assert.match(calls[0][0], /sg_daily_report\?select=data&order=day\.desc&limit=1&day=gte\.2026-12-04$/);
+  assert.equal(JSON.parse(calls[1][2]).p_day, "2026-12-04");
+  // Missing table or network trouble: no crash, just "not saved".
+  const broken = async () => ({ ok: false, json: async () => ({}) });
+  assert.equal(await store.load("2026-12-04", broken, cfg), null);
+  assert.equal(await store.save("2026-12-04", {}, async () => { throw new Error("down"); }, cfg), false);
+});
+
+test("daily report endpoint serves the saved copy without calling OpenAI", async () => {
+  const store = require("../lib/report-store.js");
+  const lib = require("../lib/daily-report");
+  const origLoad = store.load, origGen = lib.generate;
+  let generated = 0;
+  store.load = async () => ({ reportDay: "2026-12-04", reports: {}, failed: [] });
+  lib.generate = async () => { generated++; return {}; };
+  delete require.cache[require.resolve("../api/daily-report.js")];
+  const handler = require("../api/daily-report.js");
+  const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  await handler({ method: "GET", url: "/api/daily-report" }, res);
+  store.load = origLoad; lib.generate = origGen;
+  delete require.cache[require.resolve("../api/daily-report.js")];
+  assert.equal(generated, 0);
+  assert.equal(res.code, 200);
+  assert.equal(res.body.reportDay, "2026-12-04");
+});

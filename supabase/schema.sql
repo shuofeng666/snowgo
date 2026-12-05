@@ -168,4 +168,21 @@ drop trigger if exists sg_visit_guard on public.sg_visits;
 create trigger sg_visit_guard before insert on public.sg_visits for each row execute function public.sg_visit_guard();
 revoke all on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends(),public.sg_visit_guard() from public,anon,authenticated;
 grant execute on function public.sg_friends_visits(),public.sg_set_profile(text,boolean),public.sg_is_friend(uuid),public.sg_me(text),public.sg_request(text),public.sg_friend_action(uuid,text),public.sg_friends_list(),public.sg_share(text,double precision,double precision,double precision,boolean),public.sg_stop_share(),public.sg_nearby_friends() to authenticated;
+-- Daily report store (also in supabase/daily-report.sql).
+create table if not exists public.sg_daily_report(day date primary key,data jsonb not null,created_at timestamptz not null default now());
+alter table public.sg_daily_report enable row level security;
+drop policy if exists sg_daily_report_read on public.sg_daily_report;
+create policy sg_daily_report_read on public.sg_daily_report for select to anon,authenticated using (true);
+revoke insert,update,delete on public.sg_daily_report from anon,authenticated;
+grant select on public.sg_daily_report to anon,authenticated;
+-- Write-once per day, only for today or yesterday (New York time), size-limited.
+create or replace function public.sg_save_daily_report(p_day date,p_data jsonb) returns boolean language plpgsql security definer set search_path='' as $$
+declare today date:=(now() at time zone 'America/New_York')::date; begin
+ if p_day is null or p_day<today-1 or p_day>today or p_data is null or jsonb_typeof(p_data)<>'object' or pg_column_size(p_data)>300000 then return false; end if;
+ delete from public.sg_daily_report where day<today-30;
+ insert into public.sg_daily_report(day,data) values(p_day,p_data) on conflict(day) do nothing;
+ return found;
+end $$;
+revoke all on function public.sg_save_daily_report(date,jsonb) from public;
+grant execute on function public.sg_save_daily_report(date,jsonb) to anon,authenticated;
 commit;
