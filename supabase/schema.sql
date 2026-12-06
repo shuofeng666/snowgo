@@ -677,3 +677,6 @@ insert into public.sg_resorts(id,lat,lon,pass) values
 ('snowy-range',41.338,-106.178,false),
 ('white-pine',42.973,-109.752,false)
 on conflict (id) do nothing;
+
+-- Check-ins made at the resort (location reminder).
+alter table public.sg_visits add column if not exists onsite boolean not null default false;
