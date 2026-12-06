@@ -11,7 +11,7 @@
  ];
  let i=0,dlg=null;
  function seen(){try{return localStorage.getItem(KEY)==="1"}catch{return true}}
- function done(){try{localStorage.setItem(KEY,"1")}catch{}dlg?.close()}
+ function done(){try{localStorage.setItem(KEY,"1")}catch{}dlg?.close();document.dispatchEvent(new Event("snowgo-intro-done"))}
  function draw(){const [icon,title,text,tab]=CARDS[i],last=i===CARDS.length-1;
   if(tab&&typeof switchTab==="function")switchTab(tab);
   dlg.querySelector(".intro-card").innerHTML='<div class="intro-icon">'+icon+'</div><h2>'+title+'</h2><p>'+text+'</p>';
