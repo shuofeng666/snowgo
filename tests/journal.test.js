@@ -76,3 +76,8 @@ test("offline helper only saves files the build ships",()=>{
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   for(const src of html.match(/src="https:[^"]+"/g))assert.ok(sw.includes(src.slice(5,-1)),src);
 });
+test("on-site check-ins medal",()=>{
+  const {medals}=require("../journal");const {resorts}=require("../resorts");
+  const m=medals([{resort_id:"gore",day:"2026-12-05",onsite:true},{resort_id:"gore",day:"2026-12-06"}],resorts);
+  assert.equal(m.find(x=>x.id==="onsite").value,1);
+});
