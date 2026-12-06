@@ -43,3 +43,18 @@ test("webcams only use official embeddable players", () => {
   assert.equal(cams.forResort("hunter").cams.length, 4);
   assert.equal(cams.forResort("blue-hills"), null);
 });
+test("Pokémon-style medals: dex, mountain size, weather, special days",()=>{
+  const {medals}=require("../journal");const {resorts}=require("../resorts");
+  const v=[{resort_id:"killington",day:"2026-12-24"},{resort_id:"gore",day:"2027-02-07"},{resort_id:"blue-hills",day:"2027-03-14"},{resort_id:"hunter",day:"2027-08-13"}];
+  const weather={"killington|2026-12-24":{s:8,s1:5,tmin:-20,tmax:-6,r:0},"gore|2027-02-07":{s:0,s1:0,tmin:-3,tmax:12,r:3}};
+  const m=medals(v,resorts,new Set(),undefined,{weather,passCode:true,posts:2,videos:1}),by=id=>m.find(x=>x.id===id);
+  assert.equal(by("dex-ny").value,2);assert.equal(by("dex-ny").steps.at(-1),18);
+  assert.equal(by("giant").value,2);assert.equal(by("small").value,1);assert.equal(by("vsum").value,930+773+94+488);
+  assert.equal(by("powder").value,1);assert.equal(by("cold").value,1);assert.equal(by("frozen").value,1);assert.equal(by("rain").value,1);assert.equal(by("warm").value,1);
+  assert.equal(by("wxdex").value,6);
+  assert.equal(by("moon").value,1); // full moon 2026-12-24
+  assert.equal(by("lny").tierName,"纪念");assert.equal(by("pi").tier,1);assert.equal(by("fri13").tier,1);
+  assert.equal(by("ready").tier,1);assert.equal(by("posts").value,2);assert.equal(by("videos").tier,1);
+  for(const x of m)for(let i=1;i<x.steps.length;i++)assert.ok(x.steps[i]>x.steps[i-1],x.id);
+  assert.ok(m.length>=90);
+});
