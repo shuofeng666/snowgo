@@ -316,6 +316,7 @@ dialog.intro::backdrop{background:#24302f99}
 
 /* Snow buddy (like Go Fish's fishing buddy) */
 .buddy-bubble{position:absolute;left:12px;right:70px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:500;max-width:360px;display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px;box-shadow:var(--shadow);padding:9px 8px 9px 10px;cursor:pointer}
+#mapView:has(#mapPreview:not([hidden])) .buddy-bubble{display:none}
 .bb-face{flex:none;font-size:30px;line-height:1}.bb-face.big{font-size:48px}
 .bb-text{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.bb-text b{color:var(--blue);margin-right:6px}
 .bb-x{flex:none;border:0;background:none;color:var(--muted);font-size:20px;width:30px;height:30px;margin:-4px -2px 0 0}
