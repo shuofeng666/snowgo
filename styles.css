@@ -291,3 +291,25 @@ dialog.intro::backdrop{background:#24302f99}
 .mn-text .medal-bar{width:100%;height:7px;margin:4px 0 0}
 .mn-count{flex:none;text-align:right;font:15px var(--type);display:flex;flex-direction:column}.mn-count small{font-size:12px;color:var(--muted)}
 #medalGrid .medal-info:not(:empty){grid-column:1/-1;background:var(--paper-3);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;color:var(--ink)}
+/* This weekend's picks */
+.picks{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 8px;margin:10px 0 4px;box-shadow:var(--shadow)}
+.picks-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.picks-head h3{margin:0;font:20px var(--hand);color:var(--blue)}
+.picks-days{display:flex;gap:6px}.picks-days button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 10px;font-size:13px;min-height:34px;color:var(--ink)}.picks-days button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px dashed var(--line);background:none;padding:10px 2px;color:var(--ink)}
+.pick:first-of-type{border-top:0}
+.pick-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:15px var(--type)}
+.pick-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.pick-body b{font-size:15px}
+.pick-why{display:flex;flex-wrap:wrap;gap:4px}.pick-why i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--paper-3);color:var(--ink)}
+.pick-why i.good{background:#e3efe5;color:#2f6b45}.pick-why i.ok{background:#f4ead9;color:#8a5a1f}.pick-why i.warn{background:#f6e3df;color:#9b3a2e}
+.pick-go{flex:none;color:var(--blue);font-size:20px}
+.picks-note{margin:4px 2px 2px;font-size:12px}
+
+/* At-the-resort check-in reminder */
+.geo-nudge{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:900;max-width:460px;margin:auto;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:10px 10px 10px 14px;font-size:15px}
+.geo-nudge>span{flex:1;min-width:0}.geo-nudge .primary{min-height:40px;padding:0 16px}.geo-nudge .icon-btn{width:38px;height:38px;margin:0}
+.onsite-tag{font-style:normal;font-size:12px;font-weight:600;color:#2f6b45;background:#e3efe5;border-radius:999px;padding:1px 7px;white-space:nowrap}
+
+/* Season summary */
+.summary-btn{margin-top:8px;min-height:44px}
+.summary-img{display:block;width:100%;border-radius:16px;box-shadow:var(--shadow)}
+.summary-actions{margin-top:12px}.summary-actions .primary{width:100%;min-height:48px}

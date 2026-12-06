@@ -132,6 +132,7 @@
   add("more","notes","日记本","✍️",visits.filter(v=>String(v.note||"").trim()).length,[1,5,15,30],"写了备注的打卡");
   add("more","buddy","结伴滑","🤝",[...days].filter(d=>friendDays.has(d)).length,[1,3,8,15],"和雪友同一天滑雪");
   add("more","together","同场相见","🫶",visits.filter(v=>friendResortDays.has(v.resort_id+"|"+v.day)).length,[1,3,8,15],"和雪友同一天在同一座雪场");
+  add("more","onsite","实地打卡","📍",visits.filter(v=>v.onsite).length,[1,5,15,30],"到了雪场、用定位提醒打的卡");
   add("more","posts","雪友动态","📣",extra.posts||0,[1,5,15,30],"发过的动态");
   add("more","videos","导演","🎬",extra.videos||0,[1,3,8,15],"动态里发过的视频");
   add("more","friends","人缘王","👋",extra.friendCount||0,[1,3,6,10],"雪友人数");
