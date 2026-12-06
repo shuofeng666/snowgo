@@ -68,3 +68,11 @@ test("all-US resorts: unique safe ids, never Snow Pass, never sent to GPT",()=>{
   const sql=require("fs").readFileSync(require("path").join(__dirname,"../supabase/resorts-us.sql"),"utf8");
   for(const r of us)assert.ok(sql.includes("('"+r.id+"',"),r.id);
 });
+test("offline helper only saves files the build ships",()=>{
+  const fs=require("fs"),path=require("path"),sw=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8"),build=fs.readFileSync(path.join(__dirname,"../scripts/build.cjs"),"utf8");
+  const shell=JSON.parse(sw.match(/const SHELL=(\[[\s\S]*?\]);/)[1]).filter(u=>!/^https:|^\.\/$/.test(u));
+  for(const f of shell)assert.ok(build.includes('"'+f+'"'),f);
+  assert.ok(build.includes('"sw.js"'));assert.doesNotMatch(sw,/supabase\.co/);
+  const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+  for(const src of html.match(/src="https:[^"]+"/g))assert.ok(sw.includes(src.slice(5,-1)),src);
+});
