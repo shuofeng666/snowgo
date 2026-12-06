@@ -68,7 +68,7 @@
   n.replaceWith(span);
  }
  function doAttrs(el){
-  for(const a of ["placeholder","aria-label","title"]){
+  for(const a of ["placeholder","aria-label","title","label"]){
    const v=el.getAttribute&&el.getAttribute(a);if(!v||!CJK.test(v))continue;
    const mem=wroteAttr.get(el)||{};if(mem[a]===v)continue;
    const en=tr(v);if(en==null)continue;
@@ -79,7 +79,7 @@
   if(!root)return;
   if(root.nodeType===3){doText(root);return}
   if(root.nodeType!==1||root.closest?.(SKIP))return;
-  doAttrs(root);root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(doAttrs);
+  doAttrs(root);root.querySelectorAll?.("[placeholder],[aria-label],[title],optgroup[label]").forEach(doAttrs);
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n;
   while(n=w.nextNode())list.push(n);
   list.forEach(doText);
@@ -98,7 +98,7 @@
    if(lang==="en"&&CJK.test(document.title)){const en=tr(document.title);if(en)document.title=en}
    walk(document.body);
    new MutationObserver(muts=>{for(const m of muts){if(m.type==="characterData")doText(m.target);else if(m.type==="attributes")doAttrs(m.target);else m.addedNodes.forEach(walk)}})
-    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","label"]});
   }
  };
  window.SnowI18n=api;

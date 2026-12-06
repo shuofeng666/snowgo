@@ -12,6 +12,9 @@
  // Lunar New Year (初一) and Lantern Festival (元宵) dates.
  const LNY=["2027-02-06","2028-01-26","2029-02-13","2030-02-03"],LANTERN=["2027-02-20","2028-02-09","2029-02-27","2030-02-17"];
  const moonAge=d=>(((Date.parse(d+"T12:00:00Z")-Date.UTC(2000,0,6,18,14))/864e5)%29.530588853+29.530588853)%29.530588853;
+ // US states: Chinese name, English name, dex icon.
+ const STATES={AK:["阿拉斯加","Alaska","🐻‍❄️"],AL:["阿拉巴马","Alabama","📒"],AZ:["亚利桑那","Arizona","🌵"],CA:["加州","California","🌴"],CO:["科罗拉多","Colorado","⛰️"],CT:["康州","Connecticut","🌳"],IA:["艾奥瓦","Iowa","🌽"],ID:["爱达荷","Idaho","🥔"],IL:["伊利诺伊","Illinois","🌆"],IN:["印第安纳","Indiana","🏁"],MA:["麻省","Massachusetts","🦞"],MD:["马里兰","Maryland","🦀"],ME:["缅因","Maine","🫐"],MI:["密歇根","Michigan","🍒"],MN:["明尼苏达","Minnesota","🛶"],MO:["密苏里","Missouri","📒"],MT:["蒙大拿","Montana","🦌"],NC:["北卡","North Carolina","🏞️"],ND:["北达科他","North Dakota","🌾"],NH:["新罕布什尔","New Hampshire","🗿"],NJ:["新泽西","New Jersey","🎢"],NM:["新墨西哥","New Mexico","🌶️"],NV:["内华达","Nevada","🎰"],NY:["纽约州","New York","🗽"],OH:["俄亥俄","Ohio","🌰"],OR:["俄勒冈","Oregon","🌧️"],PA:["宾州","Pennsylvania","🔔"],RI:["罗德岛","Rhode Island","⚓"],SD:["南达科他","South Dakota","🗿"],TN:["田纳西","Tennessee","🎸"],UT:["犹他","Utah","🏜️"],VA:["弗吉尼亚","Virginia","🏛️"],VT:["佛蒙特","Vermont","🐄"],WA:["华盛顿州","Washington","🌲"],WI:["威斯康星","Wisconsin","🧀"],WV:["西弗吉尼亚","West Virginia","⛏️"],WY:["怀俄明","Wyoming","🦬"]};
+ const dexName=st=>STATES[st][0].replace(/^(纽约|华盛顿)州$/,"$1")+"图鉴";
  const NEW_ENGLAND=new Set(["MA","CT","VT","NH","ME","RI"]),ORDA=new Set(["gore","whiteface","belleayre"]);
  // extra.friendDays: Set of days on which an accepted friend also checked in.
  function medals(visits,registry,photoKeys=new Set(),home=[42.6526,-73.7562],extra={}){
@@ -53,15 +56,15 @@
   add("place","revisit","回头客","🔁",Object.values(per).filter(n=>n>=2).length,[1,3,6,10],"去过两次以上的雪场");
   add("place","local","家门口","🏡",visits.filter(v=>dist(v.resort_id)<=100).length,[1,5,15,30],"100 公里内雪场的滑雪日");
   add("place","far","远征","🧭",far.size,[1,2,4,6],"离家 150 公里以外的雪场");
-  add("place","farthest","最远一次","📍",Math.round(Math.max(0,...[...resortsSeen].map(dist))),[100,200,400,1000],"去过最远的雪场有多少公里");
+  add("place","farthest","最远一次","📍",Math.round(Math.max(0,...[...resortsSeen].map(dist))),[150,500,1500,3500],"去过最远的雪场有多少公里");
   add("place","road","公路旅行","🚗",Math.round(visits.reduce((s,v)=>s+2*dist(v.resort_id),0)),[500,2000,5000,10000],"往返里程合计（直线公里）");
-  add("place","states","跨州滑手","🗺️",states.size,[2,3,4,6],"滑过的州 / 省");
+  add("place","states","跨州滑手","🗺️",states.size,[2,4,8,15],"滑过的州 / 省");
   add("place","ne","新英格兰","🍁",[...resortsSeen].filter(id=>NEW_ENGLAND.has(stateOf(id))).length,[1,3,6,10],"新英格兰（佛蒙特、麻省等）的雪场");
   add("place","vt","佛蒙特","🐄",byState("VT"),[1,3,6,12],"佛蒙特州的滑雪日");
   add("place","ma","麻省","🦞",visits.filter(v=>/\bMA\b/.test(get(v.resort_id)?.region||"")).length,[1,3,6,12],"麻省的滑雪日");
   add("place","ct","康州","🌳",byState("CT"),[1,2,4,8],"康涅狄格州的滑雪日");
   add("place","north","北境","🧊",visits.filter(v=>(get(v.resort_id)?.lat||0)>=44).length,[1,3,6,10],"北纬 44° 以北雪场的滑雪日");
-  add("place","west","西部大山","🤠",visits.filter(v=>["CO","WY","UT","MT","ID","CA"].includes(stateOf(v.resort_id))).length,[1,2,4,7],"去美国西部雪场滑雪");
+  add("place","west","西部大山","🤠",visits.filter(v=>["CO","WY","UT","MT","ID","CA","NV","OR","WA","NM","AZ","AK"].includes(stateOf(v.resort_id))).length,[1,2,4,7],"去美国西部雪场滑雪");
   add("place","canada","加拿大","🇨🇦",visits.filter(v=>/Canada/.test(get(v.resort_id)?.region||"")).length,[1,2,3,5],"去加拿大雪场滑雪");
   add("place","orda","州立三雄","⛰️",visits.filter(v=>ORDA.has(v.resort_id)).length,[1,5,15,30],"Gore / Whiteface / Belleayre 滑雪日");
   add("place","indoor","室内雪场","🏢",visits.filter(v=>v.resort_id==="big-snow").length,[1,2,5,10],"Big SNOW 室内滑雪");
@@ -86,17 +89,17 @@
   add("time","april","四月雪","🐣",[...days].filter(d=>month(d)===4).length,[1,2,3,5],"4 月还在滑");
   add("time","veteran","老炮","🎖️",new Set([...days].map(seasonOf)).size,[1,2,3,4],"滑过的雪季数");
   // 图鉴: like a regional Pokédex, collect every resort in a state.
-  const dex=(id,name,icon,st,label)=>{const all=registry.filter(r=>stateOf(r.id)===st).length;if(all<4)return;add("dex",id,name,icon,[...resortsSeen].filter(x=>stateOf(x)===st).length,[1,Math.ceil(all/3),Math.ceil(all*2/3),all],"去过的"+label+"雪场（一共 "+all+" 座）")};
-  dex("dex-ny","纽约图鉴","🗽","NY","纽约州");dex("dex-vt","佛蒙特图鉴","🐄","VT","佛蒙特州");dex("dex-ma","麻省图鉴","🦞","MA","麻省");
+  const stCount={};for(const r of registry){const s=stateOf(r.id);stCount[s]=(stCount[s]||0)+1}
+  for(const st of Object.keys(STATES).sort((a,b)=>stCount[b]-stCount[a]||a.localeCompare(b))){const all=stCount[st]||0;if(all<4)continue;add("dex","dex-"+st.toLowerCase(),dexName(st),STATES[st][2],[...resortsSeen].filter(x=>stateOf(x)===st).length,[1,Math.ceil(all/3),Math.ceil(all*2/3),all],"去过的"+STATES[st][0]+"雪场（一共 "+all+" 座）")}
   const passAll=registry.filter(r=>r.pass).length;
   add("dex","dex-pass","通票全收集","📒",new Set(visits.filter(v=>get(v.resort_id)?.pass).map(v=>v.resort_id)).size,[3,Math.ceil(passAll/2),passAll-2,passAll],"去过的 Snow Pass 雪场（一共 "+passAll+" 座，不限雪季）");
-  add("dex","dex-all","全图鉴","📖",[...resortsSeen].filter(id=>get(id)).length,[5,12,25,registry.length],"App 里所有雪场去过几座（一共 "+registry.length+" 座）");
+  add("dex","dex-all","全美图鉴","📖",[...resortsSeen].filter(id=>get(id)).length,[5,15,40,100],"去过的雪场（App 里一共 "+registry.length+" 座）");
   // 雪场类型: like type medals, sorted by how big the mountain is.
-  const vert=id=>VERT[id]||0,vdays=f=>visits.filter(v=>get(v.resort_id)&&f(vert(v.resort_id))).length;
+  const vert=id=>VERT[id]||get(id)?.vert||0,vdays=f=>visits.filter(v=>get(v.resort_id)&&f(vert(v.resort_id))).length;
   add("type","small","小山丘","🌱",vdays(m=>m>0&&m<200),[1,5,15,30],"落差 200 米以下的小雪场滑雪日");
   add("type","mid","中型山","⛷️",vdays(m=>m>=200&&m<450),[1,5,15,30],"落差 200–450 米的雪场滑雪日");
   add("type","big","大山","🏔️",vdays(m=>m>=450),[1,3,10,20],"落差 450 米以上的大雪场滑雪日");
-  add("type","giant","巨峰","🗻",vdays(m=>m>=750),[1,3,6,10],"落差 750 米以上（Whiteface、Killington、Sugarbush、Gore）");
+  add("type","giant","巨峰","🗻",vdays(m=>m>=750),[1,3,6,10],"落差 750 米以上的巨型雪场");
   add("type","vsum","累计落差","📐",visits.reduce((s,v)=>s+vert(v.resort_id),0),[1000,5000,15000,30000],"每个滑雪日算一次那座山的落差（米），加起来");
   add("type","variety","大小通吃","🎯",[vdays(m=>m>0&&m<200),vdays(m=>m>=200&&m<450),vdays(m=>m>=450),vdays(m=>m>=750)].filter(n=>n>0).length,[2,3,4],"小山丘、中型山、大山、巨峰各滑过几种");
   // 天气: from the day's weather record at the resort (fetched once and kept on the phone).
@@ -121,6 +124,8 @@
   add("special","fool","愚人节","🃏",on(d=>md(d)==="04-01"),[1],"4/1 还在滑，不是玩笑");
   add("special","leap","闰日","🐸",on(d=>md(d)==="02-29"),[1],"2/29 滑雪（四年一次）");
   add("special","moon","满月","🌕",on(d=>Math.abs(moonAge(d)-14.77)<=1),[1,3,6,10],"满月那天滑雪");
+  const lons=[...resortsSeen].map(id=>get(id)?.lon).filter(Number.isFinite);
+  add("special","coasts","东西两岸","🇺🇸",lons.some(x=>x>-85)&&lons.some(x=>x<-104)?1:0,[1],"东部和西部的雪场都滑过");
   add("special","ready","条码就绪","🪪",extra.passCode?1:0,[1],"把通票条码存进这台手机");
   add("more","photo","摄影师","📷",visits.filter(v=>photoKeys.has(v.resort_id+"|"+v.day)).length,[1,5,15,30],"带照片的打卡");
   add("more","album","相册满满","🖼️",new Set(visits.filter(v=>photoKeys.has(v.resort_id+"|"+v.day)).map(v=>v.resort_id)).size,[1,3,6,10],"有照片的雪场");
@@ -140,5 +145,5 @@
   return {...levelFor(xp),medals:m};
  }
  const GROUPS=[["dex","雪场图鉴"],["pass","通票雪场"],["type","山的大小"],["place","足迹"],["weather","天气"],["time","时间"],["special","纪念章"],["more","记录和雪友"]];
- const api={GROUPS,VERT,SEASON,seasonOf,summarize,validateVisit,medals,levelFor,progress};if(typeof module!=="undefined")module.exports=api;else root.SnowJournal=api;
+ const api={GROUPS,VERT,STATES,SEASON,seasonOf,summarize,validateVisit,medals,levelFor,progress};if(typeof module!=="undefined")module.exports=api;else root.SnowJournal=api;
 })(typeof window!=="undefined"?window:this);

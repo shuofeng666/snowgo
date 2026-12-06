@@ -48,4 +48,7 @@ const rows = [
 ["thunder","Thunder Ridge","NY",41.509,-73.591,0,"https://thunderridgeski.com/"]
 ];
 const resorts = rows.map(([id,name,region,lat,lon,pass,url,adapter,reportUrl])=>({id,name,region,lat,lon,pass:!!pass,url,adapter,reportUrl:reportUrl||url}));
+// The rest of the US (resorts-us.js, from OpenStreetMap). No official report adapter and never sent to GPT.
+const usRows = typeof US_ROWS!=="undefined" ? US_ROWS : (typeof require!=="undefined" ? (()=>{try{return require("./resorts-us.js")}catch{return []}})() : []);
+for(const [id,name,region,lat,lon,url,vert] of usRows) resorts.push({id,name,region,lat,lon,pass:false,url:url||"https://openskimap.org/?obj="+encodeURIComponent(name),reportUrl:url||"",vert,us:true});
 if(typeof module!=="undefined") module.exports={resorts,ALBANY,PASS_URL};
