@@ -8,7 +8,9 @@ function msg(s){$("socialStatus").textContent=s}
 function journalMsg(s){$("journalStatus").textContent=s}
 function guest(){try{return JSON.parse(localStorage.getItem("snowgo-guest-visits")||"[]")}catch{return []}}
 function saveGuest(){localStorage.setItem("snowgo-guest-visits",JSON.stringify(visits))}
-function options(){return resorts.map(r=>'<option value="'+r.id+'">'+esc(r.name)+(r.pass?" · Pass":"")+'</option>').join("")}
+// Hand-checked northeast resorts first, then every other US ski area grouped by state.
+function options(){const opt=r=>'<option value="'+r.id+'">'+esc(r.name)+(r.pass?" · Pass":"")+'</option>',S=SnowJournal.STATES,by={};for(const r of resorts.filter(r=>r.us))(by[r.region]=by[r.region]||[]).push(r);
+ return '<optgroup label="常去">'+resorts.filter(r=>!r.us).map(opt).join("")+'</optgroup>'+Object.keys(by).sort((a,b)=>(S[a]?.[1]||a).localeCompare(S[b]?.[1]||b)).map(st=>'<optgroup label="'+esc(S[st]?.[0]||st)+'">'+by[st].sort((a,b)=>a.name.localeCompare(b.name)).map(opt).join("")+'</optgroup>').join("")}
 $("visitResort").innerHTML=options();$("liveResort").innerHTML=options();$("momentResort").innerHTML=options();$("momentDay").value=today();$("visitDate").value=today();
 // Check-in photos stay on this device (small JPEGs in localStorage), keyed by resort|day.
 function localPhotos(){try{return JSON.parse(localStorage.getItem("snowgo-visit-photos")||"{}")}catch{return {}}}

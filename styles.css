@@ -259,3 +259,7 @@ details.mini-fold{margin:8px 0}details.mini-fold>summary{color:var(--blue);font-
 .quick-opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;color:inherit}.quick-opt b{display:block;font-size:16px;margin-bottom:3px}.quick-opt small{color:var(--muted,#888);font-size:13px}
 #visitHistory.hist-folded .ledgerrow:nth-child(n+4){display:none}.hist-share{margin-right:8px;font-size:13px;white-space:nowrap}.cal-share{display:block;width:100%;margin-top:8px}
 .tab{position:relative}#feedDot{position:absolute;top:4px;right:calc(50% - 16px)}#feedView .moment-feed{margin-top:12px}
+
+/* Whole-US map: smaller pins when zoomed out. */
+#map.zoom-mid .snow-marker{transform:scale(.72)}
+#map.zoom-far .snow-marker{transform:scale(.42)}#map.zoom-far .snow-marker i{display:none}

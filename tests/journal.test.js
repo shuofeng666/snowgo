@@ -48,7 +48,7 @@ test("Pokémon-style medals: dex, mountain size, weather, special days",()=>{
   const v=[{resort_id:"killington",day:"2026-12-24"},{resort_id:"gore",day:"2027-02-07"},{resort_id:"blue-hills",day:"2027-03-14"},{resort_id:"hunter",day:"2027-08-13"}];
   const weather={"killington|2026-12-24":{s:8,s1:5,tmin:-20,tmax:-6,r:0},"gore|2027-02-07":{s:0,s1:0,tmin:-3,tmax:12,r:3}};
   const m=medals(v,resorts,new Set(),undefined,{weather,passCode:true,posts:2,videos:1}),by=id=>m.find(x=>x.id===id);
-  assert.equal(by("dex-ny").value,2);assert.equal(by("dex-ny").steps.at(-1),18);
+  assert.equal(by("dex-ny").value,2);assert.equal(by("dex-ny").steps.at(-1),resorts.filter(r=>r.region.startsWith("NY")).length);
   assert.equal(by("giant").value,2);assert.equal(by("small").value,1);assert.equal(by("vsum").value,930+773+94+488);
   assert.equal(by("powder").value,1);assert.equal(by("cold").value,1);assert.equal(by("frozen").value,1);assert.equal(by("rain").value,1);assert.equal(by("warm").value,1);
   assert.equal(by("wxdex").value,6);
@@ -57,4 +57,14 @@ test("Pokémon-style medals: dex, mountain size, weather, special days",()=>{
   assert.equal(by("ready").tier,1);assert.equal(by("posts").value,2);assert.equal(by("videos").tier,1);
   for(const x of m)for(let i=1;i<x.steps.length;i++)assert.ok(x.steps[i]>x.steps[i-1],x.id);
   assert.ok(m.length>=90);
+});
+test("all-US resorts: unique safe ids, never Snow Pass, never sent to GPT",()=>{
+  const {resorts}=require("../resorts");const us=resorts.filter(r=>r.us);
+  assert.ok(us.length>400);assert.equal(new Set(resorts.map(r=>r.id)).size,resorts.length);
+  for(const r of us){assert.match(r.id,/^[a-z0-9-]+$/);assert.equal(r.pass,false);assert.ok(Number.isFinite(r.lat)&&Number.isFinite(r.lon));assert.ok(!r.url||/^https?:/.test(r.url))}
+  assert.equal(resorts.filter(r=>r.pass).length,14); // GPT only ever looks at Snow Pass partners
+  const notes=require("fs").readFileSync(require("path").join(__dirname,"../lib/resort-notes.js"),"utf8"),daily=require("fs").readFileSync(require("path").join(__dirname,"../lib/daily-report.js"),"utf8");
+  assert.match(notes,/resorts\.filter\(r=>r\.pass/);assert.match(daily,/resorts\.filter\(r=>r\.pass/);
+  const sql=require("fs").readFileSync(require("path").join(__dirname,"../supabase/resorts-us.sql"),"utf8");
+  for(const r of us)assert.ok(sql.includes("('"+r.id+"',"),r.id);
 });
