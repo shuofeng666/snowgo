@@ -143,6 +143,7 @@
   const m=medals(visits,registry,photoKeys,undefined,extra);
   let xp=visits.length*100+new Set(visits.map(v=>v.resort_id)).size*500+visits.filter(v=>photoKeys.has(v.resort_id+"|"+v.day)).length*50;
   for(const x of m)for(let i=0;i<x.tier;i++)xp+=TIER_XP[i];
+  xp+=extra.buddyXP||0;
   return {...levelFor(xp),medals:m};
  }
  const GROUPS=[["dex","雪场图鉴"],["pass","通票雪场"],["type","山的大小"],["place","足迹"],["weather","天气"],["time","时间"],["special","纪念章"],["more","记录和雪友"]];

@@ -76,7 +76,7 @@ listView.addEventListener("scroll",()=>{lastScroll=Date.now()},{passive:true});
 listView.addEventListener("touchstart",()=>{touching=true},{passive:true});
 for(const event of ["touchend","touchcancel"])listView.addEventListener(event,()=>{touching=false;lastScroll=Date.now();if(listDirty){clearTimeout(listTimer);listTimer=setTimeout(()=>flushList(),260)}},{passive:true});
 detailBody.addEventListener("scroll",()=>{detailLastScroll=Date.now()},{passive:true});detailBody.addEventListener("touchstart",()=>{detailTouch=true},{passive:true});for(const event of ["touchend","touchcancel"])detailBody.addEventListener(event,()=>{detailTouch=false;detailLastScroll=Date.now();if(detailDirty){clearTimeout(detailTimer);detailTimer=setTimeout(updateDetail,260)}},{passive:true});
-function render(){{const d=$("tripDate").value;if(/^\d{4}-\d{2}-\d{2}$/.test(d)){const t=d===todayET()?"今天 · "+weekOf(d):weekOf(d);$("mapWeek").textContent=t;$("tripWeek").textContent=t}}listDirty=true;flushList();$("sectionTitle").textContent=$("search").value.trim()?"全美搜索结果":state.scope==="pass"?"Snow Pass":state.scope==="fav"?"收藏雪场":"附近雪场";$("origin").textContent=state.originLabel;$("reset").hidden=state.originLabel==="Albany 市中心";$("status").textContent=statusLine();renderPicks();if(state.tab==="mapView")drawMap();if(activeDetail&&$("detail").open){detailDirty=true;updateDetail()}}
+function render(){{const d=$("tripDate").value;if(/^\d{4}-\d{2}-\d{2}$/.test(d)){const t=d===todayET()?"今天 · "+weekOf(d):weekOf(d);$("mapWeek").textContent=t;$("tripWeek").textContent=t}}listDirty=true;flushList();$("sectionTitle").textContent=$("search").value.trim()?"全美搜索结果":state.scope==="pass"?"Snow Pass":state.scope==="fav"?"收藏雪场":"附近雪场";$("origin").textContent=state.originLabel;$("reset").hidden=state.originLabel==="Albany 市中心";$("status").textContent=statusLine();window.SnowBuddy?.refresh();if(state.tab==="mapView")drawMap();if(activeDetail&&$("detail").open){detailDirty=true;updateDetail()}}
 // "这周末去哪滑": score resorts within ~3.5 h for the coming Saturday or Sunday. Uses data already loaded, no GPT.
 let pickDay=null;
 function weekendDays(){const t=todayET(),w=new Date(t+"T12:00:00Z").getUTCDay();if(w===6)return [t,dateShift(t,1)];if(w===0)return [t,dateShift(t,6)];return [dateShift(t,6-w),dateShift(t,7-w)]}
@@ -87,14 +87,15 @@ function pickScore(r,day){const drive=state.drive[r.id];if(!finite(drive)||drive
  if(fresh>=1){s+=Math.min(fresh,30)/5;why.push(["good","前三天新雪 "+snow(fresh)])}
  if(r.pass&&passState(r.id,day)==="potential"&&(window.SnowSocial?.remaining(r.id)||0)>0){s+=2;why.push(["good","通票免费还剩 "+window.SnowSocial.remaining(r.id)+" 次"])}
  if((d?.rain||0)>=2){s-=2;why.push(["warn","会下雨"])}if(finite(d?.low)&&d.low<=-20){s-=1;why.push(["warn","很冷 "+fmt(d.low)+"°C"])}if((d?.gust||0)>=60){s-=1;why.push(["warn","大风，缆车可能停"])}
- why.unshift(["plain","开车 "+minutes(drive)]);return {r,s,why}}
-function renderPicks(){const host=$("picks");if(!host)return;const days=weekendDays();if(!days.includes(pickDay))pickDay=days[0];
- const list=resorts.map(r=>pickScore(r,pickDay)).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
+ why.unshift(["plain","开车 "+minutes(drive)]);return {r,s,why,fresh}}
+function bestPicks(day,n=3){return resorts.map(r=>pickScore(r,day)).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,n)}
+function renderPicks(host){if(!host)return;const days=weekendDays();if(!days.includes(pickDay))pickDay=days[0];
+ const list=bestPicks(pickDay);
  if(!Object.keys(state.drive).length){host.hidden=true;return}host.hidden=false;
  host.innerHTML='<div class="picks-head"><h3>这周末去哪滑</h3><div class="picks-days">'+days.map(d=>'<button data-pick-day="'+d+'" class="'+(d===pickDay?"active":"")+'">'+weekOf(d)+" "+mdOf(d)+'</button>').join("")+'</div></div>'
   +(list.length?list.map((x,i)=>'<button class="pick" data-pick="'+x.r.id+'" data-pick-date="'+pickDay+'"><span class="pick-n">'+(i+1)+'</span><span class="pick-body"><b>'+safe(x.r.name)+'</b><span class="pick-why">'+x.why.map(([k,w])=>'<i class="'+k+'">'+safe(w)+'</i>').join("")+'</span></span><span class="pick-go">›</span></button>').join(""):'<p class="meta">3.5 小时车程内暂时没有合适的雪场。</p>')
   +'<p class="meta picks-note">按车程、新雪、开没开、通票次数排的，出发前再看一眼官方雪报。</p>'}
-$("picks")?.addEventListener("click",e=>{const d=e.target.closest("[data-pick-day]");if(d){pickDay=d.dataset.pickDay;renderPicks();return}const b=e.target.closest("[data-pick-date]");if(b){$("tripDate").value=b.dataset.pickDate;$("tripDate").dispatchEvent(new Event("change",{bubbles:true}));showDetail(b.dataset.pick)}});
+document.addEventListener("click",e=>{const d=e.target.closest("[data-pick-day]");if(d){pickDay=d.dataset.pickDay;renderPicks(d.closest(".picks"));return}const b=e.target.closest("[data-pick-date]");if(b){$("tripDate").value=b.dataset.pickDate;$("tripDate").dispatchEvent(new Event("change",{bubbles:true}));showDetail(b.dataset.pick)}});
 // Plain words for the status line: when it was updated, and only what is broken.
 function statusLine(){if(state.loading)return "正在更新…";const off=navigator.onLine===false,bad=[state.weatherStatus==="不可用"&&"天气",state.routeStatus==="不可用"&&"车程"].filter(Boolean),ago=state.updatedAt?Math.round((Date.now()-state.updatedAt)/60000):null;
  return [ago==null?"":ago<1?"刚刚更新":ago<60?ago+" 分钟前更新":ago<2880?Math.floor(ago/60)+" 小时前更新":Math.floor(ago/1440)+" 天前更新",off?"没有网络，显示的是上次的数据":bad.length?bad.join("、")+"暂时连不上":""].filter(Boolean).join(" · ")}

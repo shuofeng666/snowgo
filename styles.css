@@ -313,3 +313,19 @@ dialog.intro::backdrop{background:#24302f99}
 .summary-btn{margin-top:8px;min-height:44px}
 .summary-img{display:block;width:100%;border-radius:16px;box-shadow:var(--shadow)}
 .summary-actions{margin-top:12px}.summary-actions .primary{width:100%;min-height:48px}
+
+/* Snow buddy (like Go Fish's fishing buddy) */
+.buddy-bubble{position:absolute;left:12px;right:70px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:500;max-width:360px;display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px;box-shadow:var(--shadow);padding:9px 8px 9px 10px;cursor:pointer}
+.bb-face{flex:none;font-size:30px;line-height:1}.bb-face.big{font-size:48px}
+.bb-text{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.bb-text b{color:var(--blue);margin-right:6px}
+.bb-x{flex:none;border:0;background:none;color:var(--muted);font-size:20px;width:30px;height:30px;margin:-4px -2px 0 0}
+.buddy-say{display:flex;gap:12px;align-items:center;background:var(--paper-3);border-radius:16px;padding:12px;margin-bottom:6px}.buddy-say p{margin:0;font-size:15px;line-height:1.5}
+.buddy-sheet .picks{box-shadow:none}
+.outlook{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.ol-day{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;color:var(--ink)}
+.ol-day b{font-size:11px;letter-spacing:-2px;min-height:14px}.ol-day small{font-size:12px}.ol-day .ol-name{font-size:10px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.buddy-card{display:flex;gap:12px;align-items:center;margin-top:8px}.bc-face{font-size:44px}.buddy-card b{display:block;font-size:15px}.buddy-card small{font-size:13px;color:var(--muted)}.bc-hearts{font-style:normal;color:#c9705f}
+.buddy-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.bp{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}.bp span{font-size:30px}.bp b{font-size:13px}.bp small{font-size:11px;color:var(--muted);text-align:center;line-height:1.25}
+.bp.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}.bp:disabled{opacity:.55}
+.buddy-toast{position:fixed;left:16px;right:16px;top:calc(80px + env(safe-area-inset-top));z-index:2000;max-width:420px;margin:auto;background:var(--blue);color:#fff;border-radius:16px;padding:12px 14px;font-size:15px;box-shadow:var(--shadow);text-align:center}

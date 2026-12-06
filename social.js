@@ -96,7 +96,7 @@ function localAv(){try{return localStorage.getItem(AV_KEY)||""}catch{return ""}}
 function myAv(){return (user&&me?.avatar)||localAv()||DEFAULT_AV}
 function frameOf(L){return L>=30?" f-plat":L>=20?" f-gold":L>=10?" f-silver":L>=5?" f-bronze":""}
 function avHtml(s,L,cls=""){const a=parseAv(s);return '<span class="av '+cls+frameOf(L||1)+'" style="--av:'+a.bg+'"><span>'+esc(a.e)+'</span></span>'}
-function myProgress(){let passCode=false;try{passCode=!!localStorage.getItem("snowgo-pass-code")}catch{}return SnowJournal.progress(visits.map(v=>isOnsite(v)?{...v,onsite:true}:v),resorts,new Set(Object.keys(photoMap())),{friendDays:new Set(friendVisits.map(v=>v.day)),friendResortDays:new Set(friendVisits.map(v=>v.resort_id+"|"+v.day)),friendCount:friends.filter(f=>f.accepted).length,weather:wxCache(),passCode,posts:myPosts.posts,videos:myPosts.videos})}
+function myProgress(){let passCode=false;try{passCode=!!localStorage.getItem("snowgo-pass-code")}catch{}return SnowJournal.progress(visits.map(v=>isOnsite(v)?{...v,onsite:true}:v),resorts,new Set(Object.keys(photoMap())),{friendDays:new Set(friendVisits.map(v=>v.day)),friendResortDays:new Set(friendVisits.map(v=>v.resort_id+"|"+v.day)),friendCount:friends.filter(f=>f.accepted).length,weather:wxCache(),passCode,buddyXP:window.SnowBuddy?.xp()||0,posts:myPosts.posts,videos:myPosts.videos})}
 // Weather on each ski day, for the weather medals. Fetched once per resort and day from Open-Meteo (free, no key) and kept on this phone.
 const WX_KEY="snowgo-wx";let wxMem=null,wxBusy=false,myPosts={posts:0,videos:0};
 function wxCache(){if(!wxMem){try{wxMem=JSON.parse(localStorage.getItem(WX_KEY)||"{}")}catch{wxMem={}}}return wxMem}
