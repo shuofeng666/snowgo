@@ -1,8 +1,8 @@
 /* SnowGo offline helper: keeps the app on the phone so it opens at a resort with no signal.
    Always tries the network first (so updates arrive straight away); falls back to the saved copy
    when the network is missing or too slow. Supabase (account data) is never stored here. */
-const CACHE="snowgo-v5";
-const SHELL=["./","index.html","styles.css","i18n.js","i18n-en.js","resorts-us.js","resorts.js","cams.js","stamps.js","prices.js","snowgo.js","journal.js","social.js","passcode.js","mountain.js","intro.js","summary.js","buddy.js","manifest.webmanifest","icon.svg",
+const CACHE="snowgo-v6";
+const SHELL=["./","index.html","styles.css","i18n.js","i18n-en.js","resorts-us.js","resorts.js","cams.js","stamps.js","prices.js","snowgo.js","journal.js","social.js","passcode.js","mountain.js","intro.js","summary.js","buddy.js","version.js","manifest.webmanifest","icon.svg",
  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
