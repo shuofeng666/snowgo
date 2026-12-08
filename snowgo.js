@@ -195,3 +195,10 @@ document.querySelector(".map-tools").addEventListener("click",()=>setTimeout(map
 $("map").addEventListener("pointerdown",()=>{if(!$("mapExtra").hidden){$("mapExtra").hidden=true;$("mapAdvanced").setAttribute("aria-expanded","false")}if(!$("legendPanel").hidden){$("legendPanel").hidden=true;$("mapLegend").setAttribute("aria-expanded","false")}});
 $("searchToggle").onclick=()=>{const w=$("searchWrap"),open=w.hidden;w.hidden=!open;$("searchToggle").setAttribute("aria-expanded",String(open));if(open)$("search").focus();else if($("search").value){$("search").value="";render()}};
 mapBadge();
+
+// "最近更新": when this version went live. Shown in settings, and once as a short note the first time a new version opens.
+(function(){const t=window.SNOWGO_BUILD;if(!t)return;const en=window.SnowI18n?.lang==="en",d=new Date(t),hm=d.toLocaleTimeString(en?"en-US":"zh-CN",{hour:"2-digit",minute:"2-digit",hour12:en});
+ const when=en?d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+" "+hm:d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日 "+hm;
+ const el=$("appVersion");if(el){el.textContent=(en?"Last updated: ":"最近更新：")+when;el.hidden=false}
+ let seen=null;try{seen=localStorage.getItem("snowgo-build");localStorage.setItem("snowgo-build",String(t))}catch{}
+ if(seen&&seen!==String(t)){const n=document.createElement("div");n.className="update-toast";n.setAttribute("role","status");n.textContent=(en?"Updated to the new version · ":"已更新到新版 · ")+when;document.body.append(n);setTimeout(()=>n.classList.add("out"),4000);setTimeout(()=>n.remove(),4600)}})();
