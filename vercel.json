@@ -52,7 +52,7 @@
   "crons": [
     {
       "path": "/api/daily-report",
-      "schedule": "45 12 * * 4,6"
+      "schedule": "45 12 * * 2,5"
     }
   ]
 }

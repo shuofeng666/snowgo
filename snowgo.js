@@ -202,13 +202,12 @@ mapBadge();
  const el=$("appVersion");if(el){el.textContent=(en?"Last updated: ":"最近更新：")+when;el.hidden=false}
 })();
 
-// 雪况更新时间: resort info (open runs, lifts) is looked up twice a week (Thu and Sat morning). Say when the last one was and when the next comes.
+// 雪况更新时间: most resorts are read live from their own pages; Gore, Belleayre and Whiteface need the paid lookup, which runs twice a week (Tue and Fri morning). Say when the last one was and when the next comes.
 if(!state.reportAt)try{state.reportAt=+localStorage.getItem("snowgo-report-at")||null}catch{}
-function freshText(short){const t=state.reportAt;if(!t)return "";const en=window.SnowI18n?.lang==="en",tz="America/New_York";
+function freshText(){const t=state.reportAt;if(!t)return "";const en=window.SnowI18n?.lang==="en",tz="America/New_York";
  const day=x=>{const d=new Date(x),f=o=>new Intl.DateTimeFormat(en?"en-US":"zh-CN",{timeZone:tz,...o}).format(d);return en?f({weekday:"short",month:"short",day:"numeric"}):f({month:"numeric",day:"numeric"})+" "+f({weekday:"short"})};
- // Next run: Thursday or Saturday 12:45 UTC, after both now and the last run.
- let n=new Date(Math.max(t,Date.now()));n.setUTCHours(12,45,0,0);while(n<=Math.max(t,Date.now())||![4,6].includes(n.getUTCDay()))n=new Date(n.getTime()+864e5);
- if(short)return en?"Updated "+new Intl.DateTimeFormat("en-US",{timeZone:tz,month:"numeric",day:"numeric"}).format(new Date(t)):new Intl.DateTimeFormat("zh-CN",{timeZone:tz,month:"numeric",day:"numeric"}).format(new Date(t))+" 更新";
- return en?"Resort info updated "+day(t)+" · next "+day(n):"雪场信息 "+day(t)+" 更新 · 下次 "+day(n)}
-function showFresh(){const full=freshText(false),short=freshText(true);for(const [id,txt] of [["freshLine",full],["legendFresh",full],["mapFresh",short]]){const el=$(id);if(el){el.textContent=txt;el.hidden=!txt;el.setAttribute("data-noi18n","")}}}
+ // Next run: Tuesday or Friday 12:45 UTC, after both now and the last run.
+ let n=new Date(Math.max(t,Date.now()));n.setUTCHours(12,45,0,0);while(n<=Math.max(t,Date.now())||![2,5].includes(n.getUTCDay()))n=new Date(n.getTime()+864e5);
+ return en?"Other resorts update live. Gore, Belleayre, Whiteface: updated Tue & Fri mornings · last "+day(t)+" · next "+day(n):"其他雪场随时更新。Gore、Belleayre、Whiteface 每周二、五早上更新 · 上次 "+day(t)+" · 下次 "+day(n)}
+function showFresh(){const full=freshText();for(const [id,txt] of [["freshLine",full],["legendFresh",full]]){const el=$(id);if(el){el.textContent=txt;el.hidden=!txt;el.setAttribute("data-noi18n","")}}}
 showFresh();
