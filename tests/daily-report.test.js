@@ -123,7 +123,7 @@ test("i18n phrasebook translates templates, splits and patterns",()=>{
 test("daily report is saved once a day and reused", async () => {
   const store = require("../lib/report-store.js");
   // The report day starts at 7:40 a.m. New York time.
-  // Day starts at 7:40 a.m. New York time; lookups only on Thursday and Saturday.
+  // Day starts at 7:40 a.m. New York time; slot logic with explicit days.
   assert.equal(store.reportDay(new Date("2026-12-04T12:30:00Z")), "2026-12-03");
   assert.equal(store.reportDay(new Date("2026-12-04T12:45:00Z")), "2026-12-04");
   assert.equal(store.reportSlot(new Date("2026-12-03T12:30:00Z"), [4, 6]), "2026-11-28"); // Thu before 7:40 → last Sat
@@ -175,13 +175,13 @@ test("hard rule: no paid lookup without the weekly permission or on other days",
   const handler = require("../api/daily-report.js");
   const call = async () => { const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await handler({ method: "GET", url: "/api/daily-report" }, res); return res; };
   try {
-    // Friday: never, even with permission available.
-    store.reportDay = () => "2026-12-04"; store.claim = async () => { claims++; return true; };
+    // Thursday: never, even with permission available.
+    store.reportDay = () => "2026-12-03"; store.claim = async () => { claims++; return true; };
     let r = await call(); assert.equal(generated, 0); assert.equal(claims, 0); assert.equal(r.body.reportDay, "2026-12-03");
-    // Saturday but the database says no (cap used up or unreachable): never.
-    store.reportDay = () => "2026-12-05"; store.claim = async () => { claims++; return false; };
+    // Friday but the database says no (cap used up or unreachable): never.
+    store.reportDay = () => "2026-12-04"; store.claim = async () => { claims++; return false; };
     r = await call(); assert.equal(generated, 0); assert.equal(claims, 1);
-    // Saturday with permission: exactly one lookup.
+    // Friday with permission: exactly one lookup.
     store.claim = async () => { claims++; return true; };
     r = await call(); assert.equal(generated, 1);
     // Generation fails: no retry, last saved copy is shown.
@@ -195,4 +195,11 @@ test("hard rule: no paid lookup without the weekly permission or on other days",
     Object.assign(store, { load: orig.load, latest: orig.latest, claim: orig.claim, save: orig.save, reportDay: orig.reportDay }); lib.generate = orig.gen;
     delete require.cache[require.resolve("../api/daily-report.js")];
   }
+});
+
+test("paid lookups default to Tuesday and Friday", () => {
+  const store = require("../lib/report-store.js");
+  assert.deepEqual(store.lookupDays({}), [2, 5]);
+  const cron = require("../vercel.json").crons.find(c => c.path === "/api/daily-report");
+  assert.equal(cron.schedule, "45 12 * * 2,5");
 });

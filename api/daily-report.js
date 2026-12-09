@@ -20,7 +20,7 @@ module.exports=async(req,res)=>{
     const slot=store.reportSlot();
     const saved=await store.load(slot);
     if(saved){res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");return res.status(200).json(saved)}
-    // Paid lookup only on a lookup day (Thu/Sat) AND with the database's permission
+    // Paid lookup only on a lookup day (Tue/Fri) AND with the database's permission
     // (hard cap: 2 per week, 1 per day). Otherwise serve the last saved copy.
     const today=store.reportDay(),wd=new Date(today+"T12:00:00Z").getUTCDay();
     if(!store.lookupDays().includes(wd)||!(await store.claim())){
