@@ -1,6 +1,6 @@
-// Serves the daily Snow Pass report. Vercel Cron requests it once each morning
-// (vercel.json); the CDN then caches it until the next morning, so normal app
-// visits read the cached copy instead of calling OpenAI again.
+// Serves the latest saved resort report (sg_daily_report). Paid OpenAI lookups are
+// off unless SNOWGO_REPORT_DAYS is set; normally the saved copy comes from the
+// every-3-days hand check.
 const {generate,unknown,etDay}=require("../lib/daily-report");
 const {resorts}=require("../resorts.js");
 const store=require("../lib/report-store.js");
@@ -20,7 +20,7 @@ module.exports=async(req,res)=>{
     const slot=store.reportSlot();
     const saved=await store.load(slot);
     if(saved){res.setHeader("Cache-Control","public, s-maxage="+secondsUntilRefresh()+", stale-while-revalidate=0");return res.status(200).json(saved)}
-    // Paid lookup only on a lookup day (Tue/Fri) AND with the database's permission
+    // Paid lookup only on a lookup day (none by default) AND with the database's permission
     // (hard cap: 2 per week, 1 per day). Otherwise serve the last saved copy.
     const today=store.reportDay(),wd=new Date(today+"T12:00:00Z").getUTCDay();
     if(!store.lookupDays().includes(wd)||!(await store.claim())){

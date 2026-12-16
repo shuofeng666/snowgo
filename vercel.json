@@ -48,11 +48,5 @@
         }
       ]
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/daily-report",
-      "schedule": "45 12 * * 2,5"
-    }
   ]
 }

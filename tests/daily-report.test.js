@@ -164,6 +164,7 @@ test("daily report endpoint serves the saved copy without calling OpenAI", async
 
 test("hard rule: no paid lookup without the weekly permission or on other days", async () => {
   const store = require("../lib/report-store.js");
+  const envDays = process.env.SNOWGO_REPORT_DAYS; process.env.SNOWGO_REPORT_DAYS = "2,5"; // as if turned back on
   const lib = require("../lib/daily-report");
   const orig = { load: store.load, latest: store.latest, claim: store.claim, save: store.save, reportDay: store.reportDay, gen: lib.generate };
   let generated = 0, claims = 0;
@@ -193,13 +194,39 @@ test("hard rule: no paid lookup without the weekly permission or on other days",
     assert.equal(generated, 2); assert.equal(res.body.reportDay, "2026-12-03");
   } finally {
     Object.assign(store, { load: orig.load, latest: orig.latest, claim: orig.claim, save: orig.save, reportDay: orig.reportDay }); lib.generate = orig.gen;
+    if (envDays === undefined) delete process.env.SNOWGO_REPORT_DAYS; else process.env.SNOWGO_REPORT_DAYS = envDays;
     delete require.cache[require.resolve("../api/daily-report.js")];
   }
 });
 
-test("paid lookups default to Tuesday and Friday", () => {
+test("paid GPT lookups are off by default: no lookup days, no cron", () => {
   const store = require("../lib/report-store.js");
-  assert.deepEqual(store.lookupDays({}), [2, 5]);
-  const cron = require("../vercel.json").crons.find(c => c.path === "/api/daily-report");
-  assert.equal(cron.schedule, "45 12 * * 2,5");
+  assert.deepEqual(store.lookupDays({}), []);
+  assert.deepEqual(store.lookupDays({ SNOWGO_REPORT_DAYS: " " }), []);
+  assert.ok(!(require("../vercel.json").crons || []).some(c => c.path === "/api/daily-report"));
+});
+
+test("with lookups off, no request ever asks for permission or calls OpenAI", async () => {
+  const store = require("../lib/report-store.js");
+  const lib = require("../lib/daily-report");
+  const orig = { load: store.load, latest: store.latest, claim: store.claim, reportDay: store.reportDay, gen: lib.generate, env: process.env.SNOWGO_REPORT_DAYS };
+  let claims = 0, generated = 0;
+  delete process.env.SNOWGO_REPORT_DAYS;
+  store.load = async () => null; store.latest = async () => ({ reportDay: "2026-12-15", reports: {}, failed: [] });
+  store.claim = async () => { claims++; return true; }; lib.generate = async () => { generated++; return {}; };
+  delete require.cache[require.resolve("../api/daily-report.js")];
+  try {
+    const handler = require("../api/daily-report.js");
+    for (const day of ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"]) {
+      store.reportDay = () => day;
+      const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+      await handler({ method: "GET", url: "/api/daily-report" }, res);
+      assert.equal(res.body.reportDay, "2026-12-15");
+    }
+    assert.equal(claims, 0); assert.equal(generated, 0);
+  } finally {
+    Object.assign(store, { load: orig.load, latest: orig.latest, claim: orig.claim, reportDay: orig.reportDay }); lib.generate = orig.gen;
+    if (orig.env !== undefined) process.env.SNOWGO_REPORT_DAYS = orig.env;
+    delete require.cache[require.resolve("../api/daily-report.js")];
+  }
 });
