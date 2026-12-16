@@ -332,5 +332,4 @@ dialog.intro::backdrop{background:#24302f99}
 .buddy-toast{position:fixed;left:16px;right:16px;top:calc(80px + env(safe-area-inset-top));z-index:2000;max-width:420px;margin:auto;background:var(--blue);color:#fff;border-radius:16px;padding:12px 14px;font-size:15px;box-shadow:var(--shadow);text-align:center}
 .app-version{text-align:center;margin:14px 0 4px}
 .fresh-line{margin:2px 0 0;font-size:13px;color:var(--muted)}
-.map-fresh{margin-left:4px;padding-left:6px;border-left:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap}
 .legend-fresh{margin-top:4px;color:var(--muted)}
