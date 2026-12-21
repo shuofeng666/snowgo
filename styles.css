@@ -333,3 +333,5 @@ dialog.intro::backdrop{background:#24302f99}
 .app-version{text-align:center;margin:14px 0 4px}
 .fresh-line{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .legend-fresh{margin-top:4px;color:var(--muted)}
+.snow-marker .visit-mini{left:-6px;top:-4px;background:#c0533a;font-weight:700}
+.map-chips button#mapVisited.active{background:#c0533a;border-color:#c0533a;color:#fff}
