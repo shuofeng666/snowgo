@@ -187,4 +187,5 @@ SnowI18n.add({"提醒":"Reminders","到了雪场提醒我打卡":"Remind me to c
 SnowI18n.add({"🎿 我的雪季总结":"🎿 My season summary","我的雪季总结":"My season summary","雪季总结":"Season summary","分享 / 保存图片":"Share / save image","图片在手机上生成，不会上传。":"Made on your phone, never uploaded.","正在生成…":"Making it…","这季还没有打卡。滑完回来，这里会变成你的雪季总结。":"No check-ins this season yet. Come back after skiing and this becomes your season summary.","图片没生成出来，再试一次。":"Couldn’t make the image, try again.","我的雪季":"My season","滑雪日":"Ski days","雪场":"Resorts","累计落差（米）":"Total vertical (m)","州":"States","最长连滑（天）":"Longest streak (days)","奖牌":"Medals","最常去":"Most visited","次":"times","粉雪日":"Powder days","天":"days","第一滑":"First day","最近一滑":"Latest","访客":"Guest","雪友":"Skier"});
 SnowI18n.add({"🐾 雪伴参谋 · 这周末去哪滑":"🐾 Snow buddy · where to ski this weekend"});
 SnowI18n.add({"我的位置":"My location","你在这里":"You are here"});
+SnowI18n.add({"✓ 打过卡":"✓ Checked in","券 通票 · ☾ 夜滑设施 · ✓ 打过卡":"Snow Pass · ☾ Night skiing · ✓ Checked in"});
 SnowI18n.start();
